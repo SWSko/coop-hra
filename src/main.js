@@ -281,9 +281,13 @@ function resize() { const w = innerWidth, h = innerHeight, dpr = Math.min(device
 const touch = matchMedia('(pointer:coarse)').matches; let wonShown = false, wake;
 async function goFull() { initAudio(); if (!touch) return; try { await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }); await window.screen.orientation?.lock?.('landscape'); } catch {} try { wake = await navigator.wakeLock?.request('screen'); } catch {} }
 document.addEventListener('visibilitychange', async () => { if (!document.hidden && playing) try { wake = await navigator.wakeLock?.request('screen'); } catch {} });
+// Inštalácia na plochu (Android Chrome ju ponúkne sám, iPhone má len návod v Zdieľať)
+let installEv = null;
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEv = e; const b = $('#inst'); if (b) b.hidden = false; });
+addEventListener('appinstalled', () => { installEv = null; const b = $('#inst'); if (b) { b.hidden = false; b.disabled = true; b.textContent = 'Nainštalované'; } });
 function title() {
-  const s = screen(`<div class="scr title"><div><h1>Gombička<br>a Drevko</h1><p class="sub">Dve hračky zabudnuté v dielni. Domov sa dostanú len spolu.</p><button class="btn main" id="a">Vytvoriť hru</button><button class="btn" id="b">Pripojiť sa kódom</button><button class="btn txt" id="solo">Vyskúšať sám</button></div></div>`);
-  s('#a').onclick = () => { goFull(); pick(false); }; s('#b').onclick = () => { goFull(); joinScreen(); }; s('#solo').onclick = () => { goFull(); pick(true); };
+  const s = screen(`<div class="scr title"><div><h1>Gombička<br>a Drevko</h1><p class="sub">Dve hračky zabudnuté v dielni. Domov sa dostanú len spolu.</p><button class="btn main" id="a">Vytvoriť hru</button><button class="btn" id="b">Pripojiť sa kódom</button><div class="row"><button class="btn txt" id="solo">Vyskúšať sám</button><button class="btn txt" id="inst" hidden>Inštalovať</button></div></div></div>`);
+  s('#a').onclick = () => { goFull(); pick(false); }; s('#b').onclick = () => { goFull(); joinScreen(); }; s('#solo').onclick = () => { goFull(); pick(true); }; s('#inst').hidden = !installEv; s('#inst').onclick = async () => { const e = installEv; if (!e) return; installEv = null; e.prompt(); const r = await e.userChoice; const b = $('#inst'); if (b) { if (r.outcome === 'accepted') b.textContent = 'Inštaluje sa…'; else b.hidden = true; } };
 }
 function pick(sl) {
   const s = screen(`<div class="scr pop"><div class="card"><h2>Za koho hráš?</h2><div class="who"><button class="g"><b>Gombička</b><span>Hádže niť, hojdá sa a priťahuje veci</span></button><button class="d"><b>Drevko</b><span>Strieľa klince a pribíja, čo sa hýbe</span></button></div>${sl ? '<p>Postavičky budeš prepínať tlačidlom so šípkami.</p>' : ''}<button class="btn txt" id="x">Späť</button></div></div>`);
