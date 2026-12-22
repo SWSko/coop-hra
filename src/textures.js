@@ -95,11 +95,12 @@ export const bakers = {
   }),
 };
 
+export const MADE = []; // obrázky vytvorené pre level; pri jeho zrušení sa uvoľnia z grafickej pamäte (zdieľané sa samy nahrajú znova)
 export function canvasTex(w, h, draw, repeat) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  return t;
+  MADE.push(t); return t;
 }

@@ -6,4 +6,11 @@ Kooperatívna 3D hra pre dva telefóny (Three.js, WebRTC cez PeerJS).
 - Hra: https://swsko.github.io/coop-hra/ (zverejní sa sama po každom nahratí do `main`)
 - `npm run build` pripraví `dist/` na nahratie na ľubovoľný statický hosting s HTTPS
 - Počítač: WASD, medzerník skok, E schopnosť, F srdiečko, Q prepnutie (sólo)
-- Testy (treba bežiaci server na porte 5190): `node test/solve.mjs`, `node test/net.mjs`, `node test/restart.mjs`
+- Osem levelov s bossmi, tri minihry, obchod a ukladanie postupu v telefóne (`src/levels.js`, `src/segs.js`, `src/bosses.js`)
+- Po každej zmene obsahu zvýšte `VER` v `src/main.js`; hra podľa nej upozorní na rôzne verzie v telefónoch
+- Testy (treba bežiaci server na porte 5190, púšťajte ich po jednom):
+  - `node test/solve.mjs <level 0-7> [od] [po]`: automatickí hráči prejdú level
+  - `node test/net.mjs <level> [od] [po] [vypadok]`: dvaja hráči cez internet
+  - `node test/flow.mjs [1|2]`: uloženie, obchod, minihra, zdvihnutie, výhra
+  - `node test/look.mjs <priečinok> <level>`: zábery, `node test/perf.mjs <level>`: výkon, `node test/pamat.mjs`: pamäť
+  - `node test/touch.mjs <priečinok>`: dotyk, `node test/prod.mjs`: zostavená hra

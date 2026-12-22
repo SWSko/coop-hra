@@ -10,8 +10,9 @@
 <body>
 <canvas id="c"></canvas>
 <div id="hud" hidden>
-  <div id="top"><span id="coins"><i></i><b>0</b></span><span id="net"></span></div>
-  <div id="bossbar" hidden><span>Cvakoš</span><div><i></i><i></i><i></i></div></div>
+  <div id="top"><div id="hearts"></div><span id="coins"></span><span id="net"></span></div>
+  <div id="bossbar" hidden></div>
+  <div id="down" hidden></div>
   <div id="hint" role="status"></div>
   <div id="ret"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26"/><circle class="p" cx="32" cy="32" r="26"/></svg></div>
   <div id="mate"></div>
@@ -23,6 +24,7 @@
   <button id="bMenu" aria-label="Pauza"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
 </div>
 <div id="ui"></div>
+<div id="toast" role="status"></div>
 <div id="rot"><div><svg viewBox="0 0 64 64"><rect x="20" y="8" width="24" height="44" rx="5"/><path d="M52 34a22 22 0 0 1-14 22M38 56l7 1M38 56l3-6"/></svg><p>Otoč telefón na šírku</p></div></div>
 <script type="module" src="./src/main.js"></script>
 </body>

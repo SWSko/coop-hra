@@ -48,6 +48,7 @@ export function pencil(l, r, c) {
   return g;
 }
 const bookTitles = ['O dvoch hračkách', 'Šitie od A po Z', 'Majster dielne', 'Rozprávky', 'Stolár Jano', 'Veľký vzorník'];
+const labels = [];
 export function book(w, h, d, c, i = 0) {
   const g = G(), t = Math.min(0.16, h * 0.14), cover = M.fabric(c, 0xffe0b0);
   g.add(mesh(rbox(w, t, d, 0.07, 0.95), cover, 0, t / 2, 0)); g.add(mesh(rbox(w, t, d, 0.07, 0.95), cover, 0, h - t / 2, 0));
@@ -55,8 +56,8 @@ export function book(w, h, d, c, i = 0) {
   const sp = mesh(new THREE.CylinderGeometry(h / 2, h / 2, w, 28, 1, false, 0, Math.PI), cover, 0, h / 2, d / 2 - 0.05); sp.scale.set(1, 1, 0.45);
   sp.rotation.z = Math.PI / 2; const holder = G(); sp.scale.set(1, 1, 1); holder.add(sp); g.add(holder); sp.rotation.set(-Math.PI / 2, 0, Math.PI / 2, 'XYZ');
   sp.geometry.dispose(); sp.geometry = worldUV(extr(spineShape(h), w, 0.001, 1), 0.5); sp.rotation.set(0, Math.PI / 2, 0); sp.position.set(-w / 2, 0, d / 2 - 0.12);
-  const tx = canvasTex(512, 64, (k, W, H) => { k.clearRect(0, 0, W, H); k.fillStyle = '#ffe7b0'; k.font = '700 38px "Baloo 2"'; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillText(bookTitles[i % 6], W / 2, H / 2 + 3); k.fillRect(20, 10, 60, 3); k.fillRect(20, H - 13, 60, 3); k.fillRect(W - 80, 10, 60, 3); k.fillRect(W - 80, H - 13, 60, 3); });
-  const lb = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(w * 0.8, h * 6), Math.min(w * 0.1, h * 0.75)), new THREE.MeshStandardMaterial({ map: tx, transparent: true, roughness: 0.5, metalness: 0.3 }));
+  const tx = labels[i % 6] ? null : canvasTex(512, 64, (k, W, H) => { k.clearRect(0, 0, W, H); k.fillStyle = '#ffe7b0'; k.font = '700 38px "Baloo 2"'; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillText(bookTitles[i % 6], W / 2, H / 2 + 3); k.fillRect(20, 10, 60, 3); k.fillRect(20, H - 13, 60, 3); k.fillRect(W - 80, 10, 60, 3); k.fillRect(W - 80, H - 13, 60, 3); });
+  const lb = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(w * 0.8, h * 6), Math.min(w * 0.1, h * 0.75)), (labels[i % 6] ||= new THREE.MeshStandardMaterial({ map: tx, transparent: true, roughness: 0.5, metalness: 0.3 })));
   lb.position.set(0, h / 2, d / 2 + 0.105); g.add(lb); lb.receiveShadow = true;
   return g;
 }
@@ -136,16 +137,16 @@ function eyes(head, skin, iris, z, y, gap, s) {
 }
 const limb = (parent, x, y, z, rot = 0) => { const g = G(); g.position.set(x, y, z); g.rotation.z = rot; parent.add(g); return g; };
 
-const hq = (f) => { const l = LOD.lod; LOD.lod = 0.75; MQ.hq = true; const r = f(); LOD.lod = l; MQ.hq = false; return r; };
+export const hq = (f) => { const l = LOD.lod; LOD.lod = 0.75; MQ.hq = true; const r = f(); LOD.lod = l; MQ.hq = false; return r; };
 export const makeGombicka = () => hq(buildG), makeDrevko = () => hq(buildD), makeBoss = () => hq(buildB);
+export function dressMat(c) {
+  const t = canvasTex(256, 256, (k, W) => { k.fillStyle = '#' + new THREE.Color(c).getHexString(); k.fillRect(0, 0, W, W); k.fillStyle = '#fff3e2'; for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { k.beginPath(); k.arc(x * 64 + (y % 2 ? 48 : 16), y * 64 + 32, 11, 0, 7); k.fill(); } }, true); t.repeat.set(5, 2);
+  return hq(() => M.mapped('dress' + c, t, { roughness: 0.95, sheen: 0.8, sheenRoughness: 0.5, sheenColor: new THREE.Color(c).lerp(new THREE.Color(0xffffff), 0.45) }));
+}
+export const clothMat = (c) => { const m = hq(() => M.fabric(c)); m.side = THREE.DoubleSide; return m; };
 function buildG() {
   const root = G(), body = G(); root.add(body);
-  const skin = M.fabric(0xf9d2ae).clone(),  dressTex = canvasTex(256, 256, (k, W) => {
-    k.fillStyle = '#d8343f'; k.fillRect(0, 0, W, W); k.fillStyle = '#fff3e2';
-    for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { k.beginPath(); k.arc(x * 64 + (y % 2 ? 48 : 16), y * 64 + 32, 11, 0, 7); k.fill(); }
-  }, true);
-  skin.normalScale.set(0.4, 0.4); skin.roughness = 0.9; dressTex.repeat.set(5, 2);
-  const dm = M.mapped('dress', dressTex, { roughness: 0.95, sheen: 0.8, sheenRoughness: 0.5, sheenColor: new THREE.Color(0xff9c8c) });
+  const skin = M.fabric(0xf9d2ae).clone(); skin.normalScale.set(0.4, 0.4); skin.roughness = 0.9; const dm = dressMat(0xd8343f);
   // šaty so zvlneným lemom
   const dg = lathe(curve([[0.13, 0.98], [0.2, 0.93], [0.23, 0.8], [0.3, 0.64], [0.43, 0.46], [0.5, 0.36], [0.46, 0.35], [0.2, 0.5]], 34), 72);
   const dp = dg.attributes.position;
@@ -183,7 +184,7 @@ function buildG() {
   }
   const sp = spool(0.17, 0.34, 0xf04f6a); sp.position.set(0, 0.62, -0.38); sp.rotation.z = 0; body.add(sp);
   const st = mesh(new THREE.TorusGeometry(0.235, 0.022, sg(8, 5), sg(40, 12)), M.fabric(0x8a5a35), 0, 0.8, -0.03); st.rotation.x = 1.15; body.add(st);
-  const hand = limb(arms[1], 0, -0.38, 0); compact(root, [body, head, ...arms, ...legs, ...lids]); return { root, body, head, arms, legs, lids, hand };
+  const hand = limb(arms[1], 0, -0.38, 0); const hat = limb(head, 0, 0.62, -0.02); compact(root, [body, head, hat, ...arms, ...legs, ...lids]); return { root, body, head, arms, legs, lids, hand, hat, cloth: dm };
 }
 
 function buildD() {
@@ -230,7 +231,7 @@ function buildD() {
   gun.add(cap(0.03, 0.08, dark, 0, -0.08, -0.05));
   const qv = mesh(lathe(curve([[0, 0], [0.1, 0.01], [0.115, 0.3], [0.13, 0.32], [0.11, 0.33], [0.1, 0.25], [0, 0.24]], 24), 24, [2, 0.6]), M.fabric(0x8a5a35), 0.09, 0.6, -0.34); qv.rotation.z = -0.35; body.add(qv);
   for (let i = 0; i < 4; i++) { const n = nail(0.36); n.scale.set(0.24, 1, 0.24); n.position.set(0.2 + (i % 2) * 0.07, 0.96 + i * 0.012, -0.37 + (i >> 1) * 0.06); n.rotation.z = -0.35; body.add(n); }
-  const hand = limb(gun, 0, 0, 0.26); compact(root, [body, head, ...arms, ...legs, ...lids]); return { root, body, head, arms, legs, lids, hand };
+  const hand = limb(gun, 0, 0, 0.26); compact(root, [body, head, hat, ...arms, ...legs, ...lids]); return { root, body, head, arms, legs, lids, hand, hat, cloth: blue };
 }
 
 // Procedurálna animácia: beh, skok, dopad, kývanie, žmurkanie
@@ -289,3 +290,15 @@ function buildB() {
   const hook = mesh(new THREE.TorusGeometry(0.34, 0.1, sg(12, 5), sg(28, 12)), M.metal(0xe8bd55, 0.28), 0, 2.45, 2.1); hook.rotation.y = Math.PI / 2; jaw.add(hook);
   compact(root, [body, jaw, spring, core, hook, ...ey]); return { root, body, jaw, lids: ey, spring, core, hook };
 }
+
+// ---------- Spoločné pre všetky levely ----------
+export function thimble(r = 0.42) {
+  const m = M.metal(0xeef2f8, 0.18), g = G(); g.add(mesh(lathe(curve([[r * 0.95, -r], [r * 1.05, -r * 0.85], [r * 0.9, -r * 0.6], [r * 0.82, r * 0.4], [r * 0.55, r * 0.95], [0, r * 1.05]], 26), 26), m));
+  for (let k = 0; k < 2; k++) for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283 + k * 0.35; g.add(sph(r * 0.09, M.metal(0x9fb0c8, 0.4), Math.cos(a) * r * (0.87 - k * 0.04), r * (-0.25 + k * 0.4), Math.sin(a) * r * (0.87 - k * 0.04), 1, 1, 1, 8)); }
+  return compact(g, []);
+}
+export function shavings(k, x0, x1, z0, z1, y, n, c = 0xf0c78c) {
+  const m = new THREE.MeshStandardMaterial({ color: c, roughness: 0.85, side: THREE.DoubleSide });
+  for (let i = 0; i < n; i++) k.add(mesh(new THREE.CylinderGeometry(0.16, 0.24, 0.2, 12, 1, true, 0, 4.4 + Math.random()), m), THREE.MathUtils.lerp(x0, x1, Math.random()), y + 0.13, THREE.MathUtils.lerp(z0, z1, Math.random()), Math.random() * 6, Math.PI / 2, 0, 0.6 + Math.random() * 0.7);
+}
+export { sph, cap, G as group };
