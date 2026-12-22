@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#3a211b"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Gombička a Drevko">
+<link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-180.png"><link rel="icon" href="./icon-192.png">
+<title>Gombička a Drevko</title>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud" hidden>
+  <div id="top"><span id="coins"><i></i><b>0</b></span><span id="net"></span></div>
+  <div id="bossbar" hidden><span>Cvakoš</span><div><i></i><i></i><i></i></div></div>
+  <div id="hint" role="status"></div>
+  <div id="ret"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26"/><circle class="p" cx="32" cy="32" r="26"/></svg></div>
+  <div id="mate"></div>
+  <div id="stick"><i></i></div>
+  <button id="bJump" aria-label="Skok"><svg viewBox="0 0 24 24"><path d="M5 14l7-7 7 7M5 20l7-7 7 7"/></svg></button>
+  <button id="bAct" aria-label="Schopnosť"></button>
+  <button id="bLove" aria-label="Zamávať"><svg viewBox="0 0 24 24"><path class="f" d="M12 20S3.5 15 3.5 9A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8.500 2c0 6-8.500 11-8.500 11z"/></svg></button>
+  <button id="bSwap" hidden aria-label="Prepnúť postavičku"><svg viewBox="0 0 24 24"><path d="M4 9h14l-4-4M20 15H6l4 4"/></svg></button>
+  <button id="bMenu" aria-label="Pauza"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+</div>
+<div id="ui"></div>
+<div id="rot"><div><svg viewBox="0 0 64 64"><rect x="20" y="8" width="24" height="44" rx="5"/><path d="M52 34a22 22 0 0 1-14 22M38 56l7 1M38 56l3-6"/></svg><p>Otoč telefón na šírku</p></div></div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

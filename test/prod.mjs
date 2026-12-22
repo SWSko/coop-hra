@@ -1,0 +1,8 @@
+// Zostavená hra v podpriečinku /coop-hra/, ako na GitHub Pages.
+import { chromium } from 'playwright-core'; import http from 'http'; import { readFile } from 'fs/promises'; import { extname } from 'path';
+const T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.woff': 'font/woff' };
+const s = http.createServer(async (q, r) => { const u = new URL(q.url, 'http://x').pathname; try { if (!u.startsWith('/coop-hra/') || u.includes('..')) throw 0; const f = u.slice(10) || 'index.html', d = await readFile(new URL('../dist/' + f, import.meta.url)); r.writeHead(200, { 'content-type': T[extname(f)] || 'application/octet-stream' }); r.end(d); } catch { r.writeHead(404); r.end(); } }).listen(5195, '127.0.0.1');
+const b = await chromium.launch({ channel: 'chrome', args: ['--use-angle=d3d11', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 640, height: 300 } });
+p.on('pageerror', (e) => console.log('ERR', e.message)); p.on('response', (r) => r.status() >= 400 && console.log(r.status(), r.url()));
+const t = Date.now(); await p.goto('http://127.0.0.1:5195/coop-hra/'); await p.waitForSelector('#solo', { timeout: 30000 }); console.log('menu za', Date.now() - t, 'ms, service worker', await p.evaluate(async () => !!(await navigator.serviceWorker.ready).active));
+const c = await p.context().newCDPSession(p); console.log('inštalácia – prekážky:', JSON.stringify((await c.send('Page.getInstallabilityErrors')).installabilityErrors.map((e) => e.errorId))); await b.close(); s.close();

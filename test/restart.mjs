@@ -1,0 +1,8 @@
+// Pozývací odkaz a nová hra na oboch stranách (zostavená verzia).
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ channel: 'chrome', args: ['--use-angle=d3d11', '--ignore-gpu-blocklist'] }), U = 'http://localhost:5190/?test&noao', V = { viewport: { width: 480, height: 222 } };
+const mk = async (u) => { const c = await b.newContext(V), p = await c.newPage(); p.on('pageerror', (e) => console.log('ERR', e.message)); await p.goto(u); await p.waitForFunction(() => window.__g, null, { timeout: 30000 }); return p; };
+const A = await mk(U); await A.evaluate(() => { document.querySelector('#a').click(); document.querySelector('.who .g').click(); }); await A.waitForFunction(() => /^[A-Z0-9]{5}$/.test(document.querySelector('.code')?.textContent), null, { timeout: 12000 }); const code = await A.textContent('.code');
+const B = await mk(U + '&hra=' + code); await B.evaluate(() => document.querySelector('#ok').click()); await B.waitForFunction(() => __g.playing, null, { timeout: 15000 });
+await A.evaluate(() => { __g.W.nails[0] = 1; __g.W.bridge = 1; __g.W.won = 1; __g.chars.g.b.place(0, 2, -43); }); await B.waitForFunction(() => document.querySelector('.card h2'), null, { timeout: 9000 }); await A.waitForSelector('#a'); await A.evaluate(() => document.querySelector('#a').click()); await A.waitForTimeout(1200);
+const s = (p) => p.evaluate(() => ({ me: __g.me, nails: __g.W.nails, bridge: +__g.W.bridge.toFixed(2), won: __g.W.won, ui: document.querySelector('#ui').innerHTML.length, z: +__g.chars[__g.me].b.p.z.toFixed(1), druhy: +__g.chars[__g.me === 'g' ? 'd' : 'g'].vis.z.toFixed(1) })); console.log(JSON.stringify(await s(A)), JSON.stringify(await s(B))); await b.close();
