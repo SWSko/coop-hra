@@ -1,4 +1,4 @@
-// Zábery úsekov: node test/look.mjs <priečinok> <level 0-7> [úseky,oddelené] — z každého úseku jeden záber
+// Zábery úsekov: node test/look.mjs <priečinok> <level 0-14> [úseky,oddelené] — z každého úseku jeden záber
 import { chromium } from 'playwright-core';
 const [out, lv, only] = process.argv.slice(2); const b = await chromium.launch({ channel: 'chrome', args: ['--use-angle=d3d11', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1 });
 p.on('pageerror', (e) => console.log('ERR', e.message, (e.stack || '').split('\n').slice(1, 4).join(' | ').replace(/http:\/\/localhost:5190/g, ''))); p.on('console', (m) => { if (['error', 'warning'].includes(m.type())) console.log(m.type(), m.text().slice(0, 700)); });

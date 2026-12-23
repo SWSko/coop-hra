@@ -1,4 +1,4 @@
-// Zábery z bežiacej hry s automatickými hráčmi: node test/chvila.mjs <priečinok> <level 0-10> <úsek> [sekundy,oddelené]
+// Zábery z bežiacej hry s automatickými hráčmi: node test/chvila.mjs <priečinok> <level 0-14> <úsek> [sekundy,oddelené]
 import { chromium } from 'playwright-core';
 const [out, lv, seg, ts = '4,9'] = process.argv.slice(2), b = await chromium.launch({ channel: 'chrome', args: ['--use-angle=d3d11', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 844, height: 390 } });
 p.on('pageerror', (e) => console.log('ERR', e.message)); p.on('console', (m) => m.type() === 'error' && console.log(m.text().slice(0, 500)));

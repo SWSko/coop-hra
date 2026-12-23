@@ -1,4 +1,4 @@
-// Obaja automatickí hráči prejdú level bez siete: node test/solve.mjs <level 0-7> [od úseku] [po úsek]
+// Obaja automatickí hráči prejdú level bez siete: node test/solve.mjs <level 0-14> [od úseku] [po úsek]
 import { chromium } from 'playwright-core';
 const [lv, from = 0, to = 99] = process.argv.slice(2).map(Number); const b = await chromium.launch({ channel: 'chrome', args: ['--use-angle=d3d11', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 320, height: 160 } });
 p.on('pageerror', (e) => console.log('ERR', e.message, (e.stack || '').split('\n').slice(1, 3).join('|'))); p.on('console', (m) => m.type() === 'error' && console.log(m.text().slice(0, 500)));

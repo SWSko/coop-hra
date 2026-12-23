@@ -15,7 +15,14 @@ export function makeCine(kind, W, chars, def) {
     shots.push({ d: 3.6, wave: 1, txt: rest(2), cam(k, o) { const m = mid(), a = 0.5 - sm(k) * 0.75; o.p.set(m.x + Math.sin(a) * 4.6, m.y + 1.5 + k * 0.4, m.z - Math.cos(a) * 4.6); o.t.set(m.x, m.y + 1.05, m.z); } });
   } else {
     if (boss) shots.push({ d: 3.4, txt: line(0), cam(k, o) { const a = 0.75 - sm(k) * 0.5, s = boss.s, H = boss.p.tall || 1; o.p.set(s.x + Math.sin(a) * 8.6 * H, boss.y0 + 3.4 - k * 0.5, boss.z0 + s.z + Math.cos(a) * 8.6 * H); o.t.set(s.x, boss.y0 + 1.7 * H * H, boss.z0 + s.z); } });
-    shots.push({ d: 5, joy: 1, hold: 1, txt: rest(boss ? 1 : 0) || line(0), cam(k, o) { const m = mid(), a = -0.35 + sm(Math.min(1, k)) * 0.6 + Math.max(0, k - 1) * 0.1; o.p.set(m.x + 0.9 + Math.sin(a) * 5, m.y + 1.75, m.z + Math.cos(a) * 5); o.t.set(m.x + 0.9 * Math.min(1, k), m.y + 1.15, m.z); } });
+    shots.push({ d: 5, joy: 1, hold: 1, txt: def.fin ? line(1) : rest(boss ? 1 : 0) || line(0), cam(k, o) { const m = mid(), a = -0.35 + sm(Math.min(1, k)) * 0.6 + Math.max(0, k - 1) * 0.1; o.p.set(m.x + 0.9 + Math.sin(a) * 5, m.y + 1.75, m.z + Math.cos(a) * 5); o.t.set(m.x + 0.9 * Math.min(1, k), m.y + 1.15, m.z); } });
+    // záver príbehu: polica v novom domove
+    if (def.fin) {
+      shots[1].d = 3.8; shots[1].hold = 0; const H = () => P.set(1, boss.y0, boss.z0 + boss.hz);
+      shots.push({ d: 5, home: 1, txt: def.fin[0], cam(k, o) { const h = H(), a = sm(k); o.p.set(h.x - 9 + a * 6, h.y + 8.2 - a * 3.4, h.z + 15 - a * 3.5); o.t.set(h.x - 2.5 + a * 2.5, h.y + 5.2 - a * 1.7, h.z); } });
+      shots.push({ d: 4.6, home: 1, wave: 1, txt: def.fin[1], cam(k, o) { const h = H(), a = 0.45 - sm(k) * 0.6; o.p.set(h.x + Math.sin(a) * 6.4, h.y + 2.7, h.z + Math.cos(a) * 6.4); o.t.set(h.x, h.y + 2.3, h.z); } });
+      shots.push({ d: 6, home: 1, joy: 1, hold: 1, txt: def.fin[2], cam(k, o) { const h = H(), a = sm(Math.min(1, k)), e = Math.max(0, k - 1); o.p.set(h.x + 1.2 * a, h.y + 3.4 + a * 1.4, h.z + 7 + a * 6.5 + Math.min(4, e)); o.t.set(h.x + 1.2 * a, h.y + 2.4 + a * 1.1, h.z); } });
+    }
   }
   const total = shots.reduce((s, q) => s + q.d, 0), o = { p: new V3(), t: new V3() };
   return {

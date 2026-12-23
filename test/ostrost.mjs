@@ -1,0 +1,4 @@
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ channel: 'chrome', args: ['--use-angle=d3d11', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 1920, height: 1080 } }); p.on('pageerror', (e) => console.log('ERR', e.message));
+await p.goto('http://localhost:5190/?test'); await p.waitForFunction(() => window.__g, null, { timeout: 45000 });
+console.log(await p.evaluate(() => { const g = __g, w = () => g.renderer.domElement.width + ' q' + g.ql, f = (ms, n) => { for (let i = 0; i < n * 60; i++) g.quality(ms); return w(); }; g.renderer.setAnimationLoop(null); g.setGfx('pekna'); return { start: w(), drobne: (() => { for (let i = 0; i < 600; i++) g.quality(i % 15 ? 16 : 85); return w(); })(), pomaly: f(28, 12), najhorsie: f(40, 20), navrat: f(16.7, 200), znova: f(28, 3), spat: f(16.7, 80) }; })); await b.close();

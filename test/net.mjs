@@ -1,4 +1,4 @@
-// Dvaja automatickí hráči cez internet: node test/net.mjs <level 0-7> [od] [po] [vypadok]
+// Dvaja automatickí hráči cez internet: node test/net.mjs <level 0-14> [od] [po] [vypadok]
 import { pair } from './pair.mjs';
 const [lv, from = 0, to = 99] = process.argv.slice(2, 5).map(Number), cutOn = process.argv.includes('vypadok'), P = await pair(), { A, B, say } = P;
 try {
@@ -9,6 +9,6 @@ try {
     const [a, c] = await Promise.all([st(A), st(B)]), l = `D ${a.s} | G ${c.s} | zber ${a.c} vs ${c.c} | srdcia ${a.hp} vs ${c.hp} | ${a.b} ${c.b}`; if (l.replace(/zber.*/, '') !== last) { say(l); last = l.replace(/zber.*/, ''); }
     if (a.e || c.e) { say('CHYBA', a.e, c.e); break; }
     if (!cut && Date.now() - t0 > 15000) { cut = true; await B.ev(() => __g.net.conn.close()); await B.p.waitForTimeout(300); say('VÝPADOK, spojené:', (await st(B)).open); await B.wait(() => __g.net.open); say('znova spojené'); }
-    if (a.won && c.won) { say('VÝHRA na oboch', a.c, '|', c.c); break; } if (a.d && c.d) { say('ÚSEKY HOTOVÉ na oboch', a.c, '|', c.c); break; } if (Date.now() - t0 > 600000) { say('ČAS VYPRŠAL'); break; } await A.p.waitForTimeout(500);
+    if (a.won && c.won) { say('VÝHRA na oboch', a.c, '|', c.c); break; } if (a.d && c.d) { say('ÚSEKY HOTOVÉ na oboch', a.c, '|', c.c); break; } if (Date.now() - t0 > 1100000) { say('ČAS VYPRŠAL'); break; } await A.p.waitForTimeout(500);
   }
 } catch (e) { say('ZLYHALO', e.message.split('\n')[0]); } await P.end();

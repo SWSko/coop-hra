@@ -1,6 +1,7 @@
 // Levely a minihry. Každý riadok je úsek a jeho nastavenie.
 import { T } from './themes.js';
 import './themes2.js';
+import './themes3.js';
 const F = { flip: 1 };
 export const LEVELS = [
   { name: 'Dielňa', theme: T.dielna, story: 'Dve hračky zabudnuté v dielni sa chcú dostať domov. Cestu im stráži zošívačka Cvakoš.', end: 'Cvakoš zaspal a dvere do záhrady sú otvorené.', segs: [
@@ -33,13 +34,28 @@ export const LEVELS = [
   { name: 'Zasnežený dvor', theme: T.dvor, story: 'Vonku napadol sneh. Dole kopcom sa ide na saniach a riadiť ich musíte obaja naraz.', end: 'Mrzút sa roztopil od radosti. Spoza plota sa ozýva píšťala vláčika.', segs: [
     ['course', { n: 9, kinds: ['still', 'slide', 'bob'] }], ['sled', {}], ['lanes', { obs: ['w', 'b', 'f', 'l', 'f'], ...F }], ['timed', { n: 6 }], ['wind', { n: 4 }], ['climb'], ['sled', { ev: ['t', 'j', 's', 't', 't', 'j', 's', 't', 'j', 't', 't', 's', 't'], gap: 16, ...F }], ['roll', { n: 2 }], ['swing', { n: 5, ...F }],
     ['swarm', { style: 'sneh', waves: [[4, 1], [5, 2], [6, 3]] }], ['boss', { model: 'mrzut', tall: 1.4, p2: 'minis', mini: 'sneh', name: 'Mrzút', hp: 6, attacks: ['volley', 'rain', 'charge', 'sweep'], mode: 'sh' }]] },
-  { name: 'Vláčik', theme: T.vlak, story: 'Naskočili ste na vlak do nového domova. Rušeň Fučko však čiernych pasažierov neznáša.', end: 'Fučko vychladol a sľúbil, že vás odvezie až na konečnú. Cesta domov pokračuje!', segs: [
+  { name: 'Vláčik', theme: T.vlak, story: 'Naskočili ste na vlak do nového domova. Rušeň Fučko však čiernych pasažierov neznáša.', end: 'Fučko vychladol a odviezol vás až na konečnú. Koľajnice sa končia pri jazierku a nový dom je na druhom brehu.', segs: [
     ['lanes', { obs: ['f', 'l', 'b', 'f', 'w'] }], ['train', {}], ['swing', { n: 4 }], ['course', { n: 10, rise: 0, kinds: ['slide', 'fall', 'still'] }], ['code', { rounds: 3, ...F }], ['train', { ev: ['L', 'low', 'sw', 'gate', 'R', 'low', 'sw', 'L', 'gate', 'low', 'R', 'sw'], ...F }], ['timed', { n: 6 }], ['ride', { ev: ['s', 'j', 'h', 'j', 's', 'h', 's', 'j'] }], ['roll', { n: 2, ...F }],
     ['swarm', { style: 'uhlik', waves: [[4, 2], [5, 2], [6, 3]], ...F }], ['boss', { model: 'fucko', p2: 'line', name: 'Fučko', hp: 7, attacks: ['charge', 'volley', 'sweep', 'rain'] }]] },
+  { name: 'Jazierko', theme: T.jazierko, story: 'Na druhý breh sa dá len popod hladinu. Vzduchu máte málo, tak sa oň deľte v bublinách. V hĺbke číha Zubaňa.', end: 'Zubaňa sa dala uprosiť a previezla vás na chrbte. Na brehu svietia farebné svetlá a hrá hudba.', segs: [
+    ['course', { n: 9, kinds: ['bob', 'slide', 'still'] }], ['swim', {}], ['timed', { n: 6 }], ['lanes', { obs: ['f', 'b', 'w', 'f', 'l'], ...F }], ['swim', { ev: ['c', 'j', 'g', 'f', 'w', 'c'], ...F }], ['ride', { ev: ['s', 'j', 'h', 's', 'j', 'h', 'j', 's'] }], ['tower', { n: 3 }], ['swing', { n: 5 }], ['swim', { ev: ['j', 'c', 'w', 'g', 'c', 'f', 'j'] }],
+    ['swarm', { style: 'zabka', waves: [[4, 1], [5, 2], [6, 3]] }], ['boss', { model: 'stuka', p2: 'ring', name: 'Zubaňa', hp: 7, attacks: ['dive', 'sweep', 'volley', 'rain'] }]] },
+  { name: 'Lunapark', theme: T.lunapark, story: 'Lunapark je v noci zavretý, ale svetlá svietia. Jeden magnet priťahuje, druhý odpudzuje. Klaun Pružinka si myslí, že ste nové ceny do strelnice.', end: 'Pružinke praskla pružina od smiechu. Za bránou lunaparku odbíja hodinová veža.', segs: [
+    ['course', { n: 10, kinds: ['slide', 'fall', 'bob'] }], ['magnet', {}], ['roll', { n: 2, ...F }], ['lanes', { obs: ['b', 'f', 'l', 'w', 'f'] }], ['magnet', { ev: ['c', 'd', 'u', 'c'], ...F }], ['code', { rounds: 4 }], ['timed', { n: 7, ...F }], ['magnet', { ev: ['u', 'c', 'z', 'h', 'c', 'd'] }], ['swing', { n: 5, ...F }],
+    ['bounce', { n: 12 }], ['swarm', { style: 'balonik', waves: [[4, 1], [5, 2], [6, 3]], ...F }], ['boss', { model: 'klaun', tall: 1.3, p2: 'pie', name: 'Pružinka', hp: 7, attacks: ['hop', 'volley', 'charge', 'rain'], mode: 'sh' }]] },
+  { name: 'Hodinová veža', theme: T.veza, story: 'Stroj vo veži sa točí prirýchlo. Jeden z vás drží čas, druhý medzitým prebehne. Kukučka Tikoš neznáša, keď niekto mešká.', end: 'Tikoš konečne ide presne. Z vrchu veže vidno strechu s modrými dverami. To je nový dom!', segs: [
+    ['climb'], ['slow', {}], ['swing', { n: 5 }], ['roll', { n: 3 }], ['slow', { ev: ['hand', 'pist', 'gear', 'pend'], ...F }], ['tower', { n: 4 }], ['course', { n: 10, kinds: ['still', 'fall', 'slide'] }], ['lanes', { obs: ['l', 'f', 'w', 'f', 'b'], ...F }], ['slow', { ev: ['pist', 'pend', 'hand', 'gear', 'pist'] }],
+    ['chase', { ev: ['g', 'u', 'h', 's', 'g', 'u', 's', 'h', 'g'] }], ['boss', { model: 'kukucka', tall: 1.4, p2: 'minis', mini: 'budik', name: 'Tikoš', hp: 7, attacks: ['sweep', 'hop', 'rain', 'volley'] }]] },
+  { name: 'Nový domov', theme: T.domov, story: 'Ste dnu! Všade stoja nevybalené krabice. Do izby vedie posledná cesta a stráži ju vysávač Hltan, ktorý zhltne každú hračku.', end: 'Hltan sa zadúšal prachom, tak ste mu vymenili vrecko. Odvtedy je z neho kamarát.', fin: ['A na polici pri okne ktosi nechal vankúš. Akurát pre dvoch.', 'Neboli zabudnutí. Iba na nich čakali.', 'Drevko a Gombička sú konečne doma.'], segs: [
+    ['course', { n: 10, kinds: ['bob', 'fall', 'slide'] }], ['magnet', { ev: ['h', 'c', 'u', 'c'] }], ['light', { n: 7, ...F }], ['timed', { n: 7 }], ['swim', { ev: ['f', 'c', 'g', 'j', 'w'] }], ['slow', { ev: ['gear', 'pend', 'hand'], ...F }], ['lanes', { obs: ['w', 'f', 'l', 'b', 'f'] }], ['swing', { n: 5, ...F }], ['tower', { n: 4 }], ['magnet', { ev: ['z', 'd', 'c', 'u'], ...F }],
+    ['chase', { ev: ['g', 'h', 's', 'u', 'g', 's', 'h', 'u', 'g'] }], ['swarm', { style: 'prach', waves: [[4, 2], [5, 2], [6, 3]], ...F }], ['boss', { model: 'hltan', tall: 1.2, p2: 'minis', p3: 'pie', mini: 'prach', name: 'Hltan', hp: 9, attacks: ['suck', 'volley', 'charge', 'sweep', 'suck', 'hop'], home: 1 }]] },
 ];
 export const GAMES = [
   { name: 'Zber gombíkov', need: 3, theme: T.detska, text: 'Kto za minútu nazbiera viac', segs: [['arena', { mode: 'collect' }]] },
   { name: 'Vybíjaná', need: 8, theme: T.kupelna, text: 'Kto dlhšie vydrží uhýbať', segs: [['arena', { mode: 'dodge' }]] },
   { name: 'Preteky', need: 15, theme: T.dielna, text: 'Kto bude prvý v cieli', segs: [['course', { n: 9, kinds: ['still', 'bob', 'slide'] }], ['roll', { n: 1, race: 1 }], ['course', { n: 9, kinds: ['fall', 'slide'] }], ['finish']] },
+  { name: 'Sánkovanie', need: 22, theme: T.dvor, text: 'Kto sa prvý spustí dole kopcom', segs: [['slope', {}]] },
+  { name: 'Preťahovanie lanom', need: 30, theme: T.zahrada, text: 'Kto lepšie ťahá v rytme', segs: [['tug']] },
+  { name: 'Futbal s gombíkom', need: 40, theme: T.zahrada, text: 'Kto dá prvý päť gólov', segs: [['goal']] },
 ];
 export const defOf = (i) => (i >= 100 ? GAMES[i - 100] : LEVELS[i]);

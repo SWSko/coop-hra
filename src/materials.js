@@ -25,7 +25,7 @@ export function fadeable(m) {
   }; m.customProgramCacheKey = () => 'fade' + (sw || ''); return m;
 }
 // hq = lak a zamatový lesk (drahé), len pre postavičky a bossa
-export const MQ = { hq: false };
+export const MQ = { hq: false }, WET = { k: 0 };
 const phys = (o) => { if (MQ.hq) return new THREE.MeshPhysicalMaterial(o); for (const k of ['clearcoat', 'clearcoatRoughness', 'sheen', 'sheenRoughness', 'sheenColor']) delete o[k]; return new THREE.MeshStandardMaterial(o); };
 
 export const M = {

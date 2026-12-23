@@ -34,6 +34,11 @@ export class Body {
         const vr = v.x * nx + v.y * ny + v.z * nz; if (vr > 0) { v.x -= nx * vr; v.y -= ny * vr; v.z -= nz * vr; }
       }
       const s = v.length(); if (s > 12.5) v.multiplyScalar(12.5 / s);
+    } else if (this.water > 0) {
+      // voda: držaním skoku hore, inak pomaly klesá; tesne pri hladine sa dá vyskočiť
+      const sp = 5.4, ex = inp.x * sp * ctl - v.x, ez = inp.z * sp * ctl - v.z, e = Math.hypot(ex, ez), a = (this.stun > 0 ? 4 : 24) * dt; if (e > 0) { const k = Math.min(1, a / e); v.x += ex * k; v.z += ez * k; }
+      const ty = inp.held && ctl ? Math.min(4.4, (this.water - 0.75) * 6) : -2; if (inp.jump && ctl && this.water < 1.7) { v.y = 10.4; this.air = 1; this.jumped = true; } else { if (inp.jump && ctl) v.y = Math.max(v.y, 3.6); v.y += Math.min(Math.max(ty - v.y, -15 * dt), 24 * dt); if (v.y < -5) v.y += 40 * dt; } this.buffer = 0; this.boost = 0;
+      p.addScaledVector(v, dt);
     } else {
       const sp = 6.6, acc = (this.grounded ? 70 : 34) * dt;
       const ex = inp.x * sp * ctl - v.x, ez = inp.z * sp * ctl - v.z, e = Math.hypot(ex, ez);

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { M } from './materials.js';
 import { rbox, lathe, curve, tube, mesh, extr, compact } from './geo.js';
 import * as P from './models.js';
+import { more } from './bossmodels2.js';
 const { sph, cap, group: G, hq } = P, PI = Math.PI;
 const L = (pts, m, n = 30, s = 44) => mesh(lathe(curve(pts, n), s), m);
 const at = (o, x, y, z, rx = 0, ry = 0, rz = 0) => { o.position.set(x, y, z); o.rotation.set(rx, ry, rz); return o; };
@@ -95,5 +96,5 @@ function fucko() {
   body.add(at(mesh(new THREE.CylinderGeometry(0.33, 0.4, 0.4, 22), gd), 0, 4.02, 1.75, PI / 2), at(mesh(new THREE.CylinderGeometry(0.29, 0.29, 0.06, 20), M.glow(0xffe0a0, 3.5)), 0, 4.02, 1.97, PI / 2)); body.add(puffs); for (let i = 0; i < 5; i++) { const o = sph(0.5, M.matte(0xf4eee6), 0, 5.4, 1, 1, 1, 1, 12); o.castShadow = false; const g = G(); g.add(o); puffs.add(g); }
   let ph = 0, lt = 0; return fin({ root, body, lids, core: c, hook: h, open(v) { door.rotation.x = v * 1.65; }, idle(t, s) { const d = Math.min(0.05, Math.max(0, t - lt)); lt = t; ph += d * (s.st === 'atk' ? 9 : s.st === 'tired' ? 0.4 : 3); wh.forEach(([w, r]) => { w.rotation.x = ph / r; }); rods.forEach(([p, q]) => { p.position.set(q * 1.84, 0.86 + Math.sin(ph / 0.86) * 0.42, -1.55 + Math.cos(ph / 0.86) * 0.42); }); bell.rotation.x = Math.sin(t * 5) * (s.st === 'atk' ? 0.5 : 0.12); body.position.y = Math.abs(Math.sin(ph * 1.6)) * 0.035; puffs.children.forEach((g, i) => { const u = (t * (s.st === 'atk' ? 1 : 0.45) + i / 5) % 1, k = 0.3 + u * 1.5; g.position.set(Math.sin(i * 4 + t) * u * 0.5, u * 2.6 + 5.4 * (1 - 1), -u * 1.6); g.scale.setScalar(u > 0.85 ? k * (1 - u) / 0.15 : k); g.children[0] && (g.position.y -= 5.4 * (g.scale.x - 1)); g.position.z -= 1 * (g.scale.x - 1); }); } }, [door, bell, puffs, ...puffs.children, ...wh.map((q) => q[0]), ...rods.map((q) => q[0])]);
 }
-const BM = { pavucica, mrzut, fucko, cvakos, slizos, chrumko, zblnk, zmykala, knihozrut, sasko, krak };
+const BM = { pavucica, mrzut, fucko, cvakos, slizos, chrumko, zblnk, zmykala, knihozrut, sasko, krak, ...more({ L, at, core, hook, eyes, fin, teeth }) };
 export const makeBossModel = (n) => hq(BM[n]);

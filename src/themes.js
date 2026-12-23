@@ -1,6 +1,6 @@
 // Osem prostredí: povrchy, plošiny, prekážky, svetlo a pozadie.
 import * as THREE from 'three';
-import { M, FADE } from './materials.js';
+import { M, FADE, WET } from './materials.js';
 import { canvasTex } from './textures.js';
 import { rbox, lathe, curve, tube, mesh, extr, worldUV, compact, bakeStatic, Q as LOD } from './geo.js';
 import * as P from './models.js';
@@ -36,7 +36,7 @@ function backdrop(o) {
     LOD.lod = 0.3; const g = G(), c = G(), rnd = w.rnd, fx = []; const put = (q, x, y, z, ry = 0, rx = 0, s = 1) => { nf(q); q.position.set(x, y, z); q.rotation.set(rx, ry, 0); q.scale.multiplyScalar(s); c.add(q); return q; }; o.chunk(put, rnd);
     const b = bakeStatic(c, 1e4), cs = [0, 1, 2, 3, ...(o.scroll ? [4] : [])].map(() => { const q = b.clone(); g.add(q); return q; }); const fol = G(); o.follow?.(fol, rnd); g.add(fol);
     const n = o.dustN || 320, pos = new Float32Array(n * 3); for (let i = 0; i < n; i++) { pos[i * 3] = (rnd() - 0.5) * 36; pos[i * 3 + 1] = rnd() * 18 - 3; pos[i * 3 + 2] = (rnd() - 0.5) * 42; } const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); const dust = new THREE.Points(pg, new THREE.PointsMaterial({ map: dotT(), color: o.dust || 0xffd9a0, size: o.dustS || 0.13, transparent: true, opacity: 0.75, depthWrite: false, blending: THREE.AdditiveBlending })); dust.frustumCulled = false; g.add(dust); const sn = o.snow ? snowfall(rnd, o.snow) : null; if (sn) g.add(sn);
-    let y = null; return { g, view(dt, cam, t) { const cy = o.free ? cam.y - 5 : Math.max(-2, cam.y - 5); y = y === null ? cy : y + (cy - y) * Math.min(1, dt * 0.8); const k = Math.round((cam.z + 10) / CH); cs.forEach((q, i) => q.position.set(0, y * (o.sink ?? 0.85), (k + 1 - i) * CH + (o.scroll ? (t * o.scroll) % CH : 0))); fol.position.set(cam.x * 0.6, y * (o.sink ?? 0.85), cam.z); fol.userData.view?.(t); if (sn) { sn.material.uniforms.cam.value.copy(cam); sn.material.uniforms.t.value = t; } dust.position.set(cam.x, y + 1 + Math.sin(t * 0.3) * 0.6 + (o.rise ? (t * o.rise) % 4 : 0), cam.z - 14); dust.rotation.y = Math.sin(t * 0.07) * 0.3; } };
+    let y = null; return { g, view(dt, cam, t) { const cy = o.free ? cam.y - 5 : Math.max(-2, cam.y - 5); y = y === null ? cy : y + (cy - y) * Math.min(1, dt * 0.8); const k = Math.round((cam.z + 10) / CH); cs.forEach((q, i) => q.position.set(0, y * (o.sink ?? 0.85), (k + 1 - i) * CH + (o.scroll ? (t * o.scroll) % CH : 0))); fol.position.set(cam.x * 0.6, y * (o.sink ?? 0.85), cam.z); fol.userData.view?.(t); fol.visible = WET.k < 0.98; cs.forEach((q) => { q.visible = fol.visible; }); if (sn) { sn.material.uniforms.cam.value.copy(cam); sn.material.uniforms.t.value = t; } dust.position.set(cam.x, y + 1 + Math.sin(t * 0.3) * 0.6 + (o.rise ? (t * o.rise) % 4 : 0), cam.z - 14); dust.rotation.y = Math.sin(t * 0.07) * 0.3; } };
   };
 }
 // Sneženie: vločky sa točia okolo kamery, nikde nie je vidieť koniec

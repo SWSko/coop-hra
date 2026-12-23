@@ -68,7 +68,7 @@ export class World {
     for (const it of this.items) { const h = new THREE.Group(); if (it.k === 'c') { const g = P.button(0.4, 0xffc93c); g.children[0].material = M.metal(0xffc845, 0.22); g.rotation.x = Math.PI / 2; h.add(g); it.o = bakeStatic(h, 1e4); } else { it.o = P.thimble(); } it.o.position.copy(it.p); G.add(it.o); }
   }
   segAt(z) { for (const s of this.segs) if (z > s.z1) return s; return this.segs.at(-1); }
-  setNear(z) { const i = this.segAt(z).i; this.cur = i; for (const s of this.segs) { const on = s.z1 < z + 26 && s.z0 > z - 105; s.near = Math.abs(s.i - i) <= 1; s.st.visible = s.k.dg.visible = on; } }
+  setNear(z) { const i = this.segAt(z).i; this.cur = i; for (const s of this.segs) { const on = s.fin || (s.z1 < z + 26 && s.z0 > z - 105); s.near = Math.abs(s.i - i) <= 1; s.st.visible = s.k.dg.visible = on; } }
   colsFor(z) { const i = this.segAt(z).i; if (this._ci !== i) { this._ci = i; this._c = this.segs.filter((s) => Math.abs(s.i - i) <= 1).flatMap((s) => s.k.cols); } return this._c; }
   floorY(z) { const s = this.segAt(z); return Math.min(s.y0, s.y1) + (s.low || 0); }
   host(dt) { this.clock += dt; if (!this.won) this.time += dt; const { d, g } = this.chars, a = this.segAt(d.b.p.z).i, b = this.segAt(g.b.p.z).i; for (const s of this.segs) if (s.host && s.i >= Math.min(a, b) - 1 && s.i <= Math.max(a, b) + 1) s.host(dt, s.s); }

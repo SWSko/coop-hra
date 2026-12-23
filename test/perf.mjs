@@ -1,4 +1,4 @@
-// Výkon: node test/perf.mjs <level 0-7> — čas snímky v každom úseku pri rozlíšení telefónu
+// Výkon: node test/perf.mjs <level 0-14> — čas snímky v každom úseku pri rozlíšení telefónu
 import { chromium } from 'playwright-core';
 const lv = +(process.argv[2] || 0), b = await chromium.launch({ channel: 'chrome', headless: !process.argv.includes('okno'), args: ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--disable-gpu-vsync', '--disable-frame-rate-limit'] });
 const p = await b.newPage({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2 }); p.on('pageerror', (e) => console.log('ERR', e.message));
