@@ -16,5 +16,6 @@ Kooperatívna 3D hra pre dva telefóny (Three.js, WebRTC cez PeerJS).
   - `node test/look.mjs <priečinok> <level>`: zábery, `node test/perf.mjs <level>`: výkon, `node test/pamat.mjs`: pamäť
   - `node test/start.mjs [level…]`: štart a záchytné body, `node test/tris.mjs <level>`: zložitosť scény
   - `node test/bossy.mjs <priečinok> <level>`: boss zblízka, `node test/mini.mjs <priečinok> <100-105>`: minihra, `node test/ladi.mjs <level> [od] [sekundy]`: stopa hráčov
+  - `node test/zavazie.mjs [level…]`: závažie v uličkách pustí hráča len s pomocou druhého
   - `node test/ostrost.mjs`: ostrosť obrazu po zaseknutí
   - `node test/touch.mjs <priečinok>`: dotyk, `node test/prod.mjs`: zostavená hra
