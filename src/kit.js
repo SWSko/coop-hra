@@ -80,7 +80,10 @@ export class World {
   // sieť: stav blízkych úsekov, ostatné striedavo
   pack() { const a = this.segAt(this.chars.d.b.p.z).i, b = this.segAt(this.chars.g.b.p.z).i, o = {}; this._rr = ((this._rr || 0) + 1) % this.segs.length; for (const s of this.segs) if (Math.abs(s.i - a) <= 1 || Math.abs(s.i - b) <= 1 || s.i === this._rr) o[s.i] = s.s; return JSON.parse(JSON.stringify({ c: this.clock, t: this.time, w: this.won, s: o }, (k, v) => (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v))); }
   unpack(m) { if (Math.abs(m.c - this.clock) > 0.2) this.clock = m.c; this.time = m.t; this.won = m.w; for (const i in m.s) { const s = this.segs[i]; if (s) s.net = m.s[i]; } }
-  // hosť: plynulé dobiehanie k stavu hostiteľa
-  follow(dt) { this.clock += dt; for (const s of this.segs) if (s.net) { const sm = s.smooth || {}; for (const key in s.net) { const n = s.net[key], r = sm[key]; if (!r) { s.s[key] = n; continue; } if (Array.isArray(n)) n.forEach((v, j) => { s.s[key][j] = Math.abs(v - s.s[key][j]) > (sm.snap || 6) ? v : s.s[key][j] + (v - s.s[key][j]) * Math.min(1, dt * r); }); else if (key === 'yaw') s.s.yaw += Math.atan2(Math.sin(n - s.s.yaw), Math.cos(n - s.s.yaw)) * Math.min(1, dt * r); else s.s[key] = Math.abs(n - s.s[key]) > (sm.snap || 6) ? n : s.s[key] + (n - s.s[key]) * Math.min(1, dt * r); } } }
+  // Plynulé dorovnanie na stav hostiteľa. Tesne pri cieli sa hodnota nastaví presne, inak by sa k nule len blížila a zničená prekážka by ďalej zavadzala.
+  follow(dt) {
+    this.clock += dt; for (const s of this.segs) if (s.net) { const sm = s.smooth || {}, to = (a, n, r) => { const d = Math.abs(n - a); return d > (sm.snap || 6) || d < 0.01 ? n : a + (n - a) * Math.min(1, dt * r); };
+      for (const key in s.net) { const n = s.net[key], r = sm[key]; if (!r) s.s[key] = n; else if (Array.isArray(n)) n.forEach((v, j) => { s.s[key][j] = to(s.s[key][j], v, r); }); else if (key === 'yaw') s.s.yaw += Math.atan2(Math.sin(n - s.s.yaw), Math.cos(n - s.s.yaw)) * Math.min(1, dt * r); else s.s[key] = to(s.s[key], n, r); } }
+  }
   dispose() { const kill = (g) => { this.scene.remove(g); g.traverse((o) => { o.geometry?.dispose(); if (o.material && !o.material.userData.keep && o.userData.own) o.material.dispose(); o.dispose?.(); }); }; for (const s of this.segs) { kill(s.st); kill(s.k.dg); } for (const i of this.items) kill(i.o); kill(this.far.g); MADE.splice(0).forEach((t) => t.dispose()); }
 }

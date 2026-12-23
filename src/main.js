@@ -15,7 +15,7 @@ import { Net } from './net.js';
 import { initAudio, sfx, toggleSound, mood } from './audio.js';
 import { initFx, spawnPart, burst, puff, partsTick, addWave, waves, wavesTick, clearFx, addShot, shotsTick, shots, warmFx, umbrella } from './fx.js';
 
-const VER = '2.0', $ = (s) => document.querySelector(s), ui = $('#ui'), hud = $('#hud');
+const VER = '2.1', $ = (s) => document.querySelector(s), ui = $('#ui'), hud = $('#hud');
 const Q = new URLSearchParams(location.search), TICK = 1 / 60, clamp = THREE.MathUtils.clamp, V3 = THREE.Vector3;
 const NAME = { d: 'Drevko', g: 'Gombička' }, other = (c) => (c === 'd' ? 'g' : 'd');
 const screen = (html) => { ui.innerHTML = html; return (s) => ui.querySelector(s); };
