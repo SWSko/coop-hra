@@ -1,6 +1,6 @@
 // Stavebnica levelu: úseky idú za sebou v smere -Z, každý má vlastný stav `s`, ktorý počíta hostiteľ.
 import * as THREE from 'three';
-import { M } from './materials.js';
+import { M, FADE } from './materials.js';
 import { canvasTex, MADE } from './textures.js';
 import { mesh, bakeStatic, rbox, worldUV, Q as LOD } from './geo.js';
 import * as P from './models.js';
@@ -51,7 +51,7 @@ export class Kit {
 
 export class World {
   constructor(scene, def, seed, chars, emit) {
-    this.scene = scene; this.def = def; this.theme = def.theme; this.chars = chars; this.emit = emit; this.clock = 0; this.time = 0; this.won = 0; this.segs = []; this.cps = []; this.items = []; this.targets = [];
+    this.scene = scene; this.def = def; this.theme = def.theme; this.chars = chars; this.emit = emit; this.clock = 0; this.time = 0; this.won = 0; this.segs = []; this.cps = []; this.items = []; this.targets = []; this.extra = [];
     let q = seed * 7919 + 13; this.rnd = () => { q = Math.imul(q ^ (q >>> 15), 2246822519) + 0x9e3779b9 | 0; let t = q ^ (q >>> 13); t = Math.imul(t, 3266489917); return ((t ^ (t >>> 16)) >>> 0) / 4294967296; };
   }
   async build(B, progress) {
@@ -59,7 +59,7 @@ export class World {
     for (let i = 0; i < this.def.segs.length; i++) {
       const [type, p = {}] = this.def.segs[i], k = new Kit(this, i, y, z, p.flip ? 'g' : 'd'); LOD.lod = 0.55;
       const s = B[type](k, p); Object.assign(s, { k, type, p, i, y0: y, z0: z, z1: z - s.len, y1: y + (s.dy || 0) }); s.s ||= {};
-      if (!k.cps.length) k.cp(0, 0, -2.4); k.cps.forEach((c) => { c.seg = i; this.cps.push(c); });
+      if (!k.cps.some((c) => c.z > z - 8)) { k.cp(0, 0, -2.4); k.cps.unshift(k.cps.pop()); } k.cps.forEach((c) => { c.seg = i; this.cps.push(c); });
       if (k.dyn) G.add(k.dg); s.st = bakeStatic(k.st, 1e4); G.add(s.st); this.segs.push(s); this.targets.push(...k.targets);
       for (const c of k.coins) { const n = this.items.length; this.items.push({ i: n, k: c.k, p: V(c.x, c.y + k.y, c.z + k.z), got: false, seg: i }); }
       y = s.y1; z = s.z1; progress?.((i + 1) / this.def.segs.length); await new Promise((r) => setTimeout(r, 0));
@@ -73,7 +73,9 @@ export class World {
   floorY(z) { const s = this.segAt(z); return Math.min(s.y0, s.y1) + (s.low || 0); }
   host(dt) { this.clock += dt; if (!this.won) this.time += dt; const { d, g } = this.chars, a = this.segAt(d.b.p.z).i, b = this.segAt(g.b.p.z).i; for (const s of this.segs) if (s.host && s.i >= Math.min(a, b) - 1 && s.i <= Math.max(a, b) + 1) s.host(dt, s.s); }
   tick(dt) { for (const s of this.segs) if (s.tick && (s.near || Math.abs(s.i - this.segAt(this.chars.d.b.p.z).i) <= 1 || Math.abs(s.i - this.segAt(this.chars.g.b.p.z).i) <= 1)) s.tick(dt, s.s); }
-  view(dt, cam) { const t = this.clock; for (const s of this.segs) if (s.st.visible) s.view?.(dt, s.s, t); for (const it of this.items) { it.o.visible = !it.got && Math.abs(it.p.z - cam.z) < 70; if (it.o.visible) { it.o.rotation.y = t * 2 + it.i; it.o.position.y = it.p.y + Math.sin(t * 2.4 + it.i) * 0.12; } } for (const h of this.targets) { if (h.obj && !h.fix) h.obj.rotation.y = Math.sin(t * 2) * 0.35; } this.far.view?.(dt, cam, t); }
+  view(dt, cam) { const t = this.clock; FADE.uT.value = t; ['d', 'g'].forEach((w, i) => FADE.uWho.value[i].copy(this.chars[w].vis)); for (const s of this.segs) if (s.st.visible) s.view?.(dt, s.s, t); for (const it of this.items) { it.o.visible = !it.got && Math.abs(it.p.z - cam.z) < 70; if (it.o.visible) { it.o.rotation.y = t * 2 + it.i; it.o.position.y = it.p.y + Math.sin(t * 2.4 + it.i) * 0.12; } } for (const h of this.targets) { if (h.obj && !h.fix) h.obj.rotation.y = Math.sin(t * 2) * 0.35; } this.far.view?.(dt, cam, t); if (this.torch) this.torchTick(dt, t); }
+  // baterka v ruke toho, kto je v úseku so svetlom
+  torchTick(dt, t) { const q = this.torch, c = Object.values(this.chars).find((c) => { const s = this.segAt(c.vis.z); return s.torch === c.who && !c.dead; }), on = c && c.vis.z < this.segAt(c.vis.z).z0 - 1; q.k += ((on ? 1 : 0) - q.k) * Math.min(1, dt * 7); q.l.intensity = q.k * (230 + Math.sin(t * 31) * 7); q.cone.material.uniforms.a.value = q.k; q.cone.visible = q.hand.visible = q.k > 0.02; if (c) { const y = c.b.yaw, p = c.vis, x = Math.sin(y), z = Math.cos(y); q.hand.position.set(p.x + x * 0.5 - z * 0.25, p.y + 0.85, p.z + z * 0.5 + x * 0.25); q.hand.rotation.y = y; q.cone.position.set(p.x + x * 0.8, p.y + 0.85, p.z + z * 0.8); q.cone.rotation.set(0.06, y, 0, 'YXZ'); q.l.position.set(p.x + x * 0.6, p.y + 1.5, p.z + z * 0.6); q.l.target.position.set(p.x + x * 9, p.y - 0.4, p.z + z * 9); q.l.target.updateMatrixWorld(); } }
   use(id, who) { const s = this.segs[+id.split(':')[0]]; s?.use?.(id.split(':')[1], who, s.s); }
   target(id) { return this.targets.find((t) => t.id === id); }
   solveTo(n) { for (const s of this.segs) if (s.i < n) s.solve?.(s.s); }
@@ -85,5 +87,5 @@ export class World {
     this.clock += dt; for (const s of this.segs) if (s.net) { const sm = s.smooth || {}, to = (a, n, r) => { const d = Math.abs(n - a); return d > (sm.snap || 6) || d < 0.01 ? n : a + (n - a) * Math.min(1, dt * r); };
       for (const key in s.net) { const n = s.net[key], r = sm[key]; if (!r) s.s[key] = n; else if (Array.isArray(n)) n.forEach((v, j) => { s.s[key][j] = to(s.s[key][j], v, r); }); else if (key === 'yaw') s.s.yaw += Math.atan2(Math.sin(n - s.s.yaw), Math.cos(n - s.s.yaw)) * Math.min(1, dt * r); else s.s[key] = to(s.s[key], n, r); } }
   }
-  dispose() { const kill = (g) => { this.scene.remove(g); g.traverse((o) => { o.geometry?.dispose(); if (o.material && !o.material.userData.keep && o.userData.own) o.material.dispose(); o.dispose?.(); }); }; for (const s of this.segs) { kill(s.st); kill(s.k.dg); } for (const i of this.items) kill(i.o); kill(this.far.g); MADE.splice(0).forEach((t) => t.dispose()); }
+  dispose() { const kill = (g) => { this.scene.remove(g); g.traverse((o) => { o.geometry?.dispose(); if (o.material && !o.material.userData.keep && o.userData.own) o.material.dispose(); o.dispose?.(); }); }; for (const s of this.segs) { kill(s.st); kill(s.k.dg); } for (const i of this.items) kill(i.o); kill(this.far.g); for (const o of this.extra) kill(o); MADE.splice(0).forEach((t) => t.dispose()); }
 }

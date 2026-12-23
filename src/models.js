@@ -127,13 +127,22 @@ function eyes(head, skin, iris, z, y, gap, s) {
   for (const sd of [-1, 1]) {
     const e = G(); e.position.set(sd * gap, y, z); e.rotation.y = sd * 0.26; head.add(e); e.scale.setScalar(s);
     e.add(sph(0.1, M.paint(0xfffaf2, 1), 0, 0, 0, 1, 1.18, 0.55));
-    e.add(sph(0.064, M.paint(iris, 1), -sd * 0.012, -0.004, 0.031, 1, 1.12, 0.5));
-    e.add(sph(0.04, M.paint(0x120c10, 1), -sd * 0.014, -0.004, 0.05, 1, 1.12, 0.4));
-    const hl = sph(0.016, M.glow(0xffffff, 1.6), 0.022, 0.034, 0.066); hl.castShadow = false; e.add(hl);
+    const pu = G(); e.add(pu); (lids.pups ||= []).push(pu);
+    pu.add(sph(0.064, M.paint(iris, 1), -sd * 0.012, -0.004, 0.031, 1, 1.12, 0.5));
+    pu.add(sph(0.04, M.paint(0x120c10, 1), -sd * 0.014, -0.004, 0.05, 1, 1.12, 0.4));
+    const hl = sph(0.016, M.glow(0xffffff, 1.6), 0.022, 0.034, 0.066); hl.castShadow = false; pu.add(hl); const h2 = sph(0.008, M.glow(0xffffff, 1.1), -0.022, -0.032, 0.066); h2.castShadow = false; pu.add(h2); for (const q of pu.children) q.castShadow = false;
     const lid = mesh(new THREE.SphereGeometry(0.112, 22, 12, 0, 6.2832, 0, 1.45), skin); lid.scale.set(1, 1.18, 0.66); lid.rotation.x = -0.75; e.add(lid);
     lids.push(lid);
   }
   return lids;
+}
+// Ústa: 0 úsmev, 1 otvorené, 2 smutné; obočie sa dvíha a mračí
+function faceParts(head, my, mz, w, c, bc, by, bz, bg) {
+  const mouths = [0, 1, 2].map(() => { const g = G(); g.position.set(0, my, mz); head.add(g); return g; }), m = M.matte(c);
+  const arc = (r, t, a, rz) => { const o = mesh(new THREE.TorusGeometry(r, t, sg(8, 5), sg(22, 12), a), m); o.rotation.set(0.28, 0, rz); return o; };
+  mouths[0].add(arc(w, 0.0125, Math.PI * 0.8, Math.PI + 0.31)); mouths[1].add(sph(w * 0.72, M.matte(0x5b1620), 0, -0.035, -0.008, 1, 1.05, 0.35, 18), sph(w * 0.45, M.fabric(0xe8707a), 0, -0.068, 0.006, 1, 0.6, 0.35, 12), sph(w * 0.5, M.paint(0xfffaf2, 1), 0, 0.012, 0.002, 1.05, 0.32, 0.4, 12)); mouths[2].add(arc(w * 0.75, 0.0125, Math.PI * 0.7, 0.47)); mouths[2].children[0].position.y = -0.1; mouths[2].children[0].rotation.x = -0.1;
+  const brows = [-1, 1].map((s) => { const g = G(); g.position.set(s * bg, by, bz); g.rotation.set(0, s * 0.3, 0); const b = mesh(new THREE.CapsuleGeometry(0.018, 0.085, 6, 12), M.matte(bc)); b.rotation.z = Math.PI / 2 - s * 0.14; b.castShadow = false; g.add(b); head.add(g); return g; }); brows.y = by;
+  mouths.forEach((o, i) => { o.visible = i === 0; o.traverse((q) => { q.castShadow = false; }); }); return { mouths, brows };
 }
 const limb = (parent, x, y, z, rot = 0) => { const g = G(); g.position.set(x, y, z); g.rotation.z = rot; parent.add(g); return g; };
 
@@ -160,7 +169,7 @@ function buildG() {
   const lids = eyes(head, skin, 0x4d8f4a, 0.292, 0.3, 0.128, 1.12);
   for (const s of [-1, 1]) { const c = sph(0.066, M.fabric(0xf08a80), s * 0.222, 0.185, 0.243, 1, 0.8, 0.35); c.rotation.y = s * 0.7; head.add(c); }
   head.add(sph(0.032, M.fabric(0xeea583), 0, 0.225, 0.337));
-  const smile = mesh(new THREE.TorusGeometry(0.075, 0.0115, sg(8, 5), sg(22, 12), Math.PI * 0.86), M.fabric(0x9c2f35), 0, 0.182, 0.318); smile.rotation.set(0.28, 0, Math.PI + 0.22); head.add(smile);
+  const fc = faceParts(head, 0.182, 0.32, 0.075, 0x9c2f35, 0xb04a1c, 0.455, 0.298, 0.125);
   // priadzové vlasy
   const hair = M.yarn(0xe0702c), cg = new THREE.SphereGeometry(0.365, 40, 22, 0, 6.2832, 0, 1.55);
   const c0 = mesh(scaleUV(cg, 2, 0.8), hair, 0, 0.31, -0.035); c0.rotation.x = -0.46; c0.scale.set(1.07, 1.02, 1.02); head.add(c0);
@@ -184,7 +193,7 @@ function buildG() {
   }
   const sp = spool(0.17, 0.34, 0xf04f6a); sp.position.set(0, 0.62, -0.38); sp.rotation.z = 0; body.add(sp);
   const st = mesh(new THREE.TorusGeometry(0.235, 0.022, sg(8, 5), sg(40, 12)), M.fabric(0x8a5a35), 0, 0.8, -0.03); st.rotation.x = 1.15; body.add(st);
-  const hand = limb(arms[1], 0, -0.38, 0); const hat = limb(head, 0, 0.62, -0.02); compact(root, [body, head, hat, ...arms, ...legs, ...lids]); return { root, body, head, arms, legs, lids, hand, hat, cloth: dm };
+  const hand = limb(arms[1], 0, -0.38, 0); const hat = limb(head, 0, 0.62, -0.02); compact(root, [body, head, hat, ...arms, ...legs, ...lids, ...lids.pups, ...fc.mouths, ...fc.brows]); return { root, body, head, arms, legs, lids, hand, hat, cloth: dm, ...fc };
 }
 
 function buildD() {
@@ -203,9 +212,8 @@ function buildD() {
   head.add(mesh(lathe(curve([[0, -0.01], [0.16, 0.0], [0.29, 0.1], [0.335, 0.27], [0.3, 0.44], [0.18, 0.55], [0, 0.58]], 34), 44, [1.4, 0.5]), wood));
   const lids = eyes(head, wood, 0x5a3a22, 0.292, 0.3, 0.125, 1.1);
   const nose = mesh(new THREE.CapsuleGeometry(0.045, 0.1, 8, 18), dark, 0, 0.215, 0.365); nose.rotation.x = Math.PI / 2; head.add(nose);
-  for (const s of [-1, 1]) { const b = mesh(new THREE.CapsuleGeometry(0.02, 0.09, 6, 12), M.matte(0x6b3c1f), s * 0.13, 0.452, 0.29); b.rotation.set(0, s * 0.3, Math.PI / 2 - s * 0.14); head.add(b);
-    const c = sph(0.055, M.paint(0xe8875f, 0.2), s * 0.225, 0.18, 0.222, 1, 0.8, 0.3); c.rotation.y = s * 0.75; head.add(c); }
-  const smile = mesh(new THREE.TorusGeometry(0.085, 0.013, sg(8, 5), sg(22, 12), Math.PI * 0.72), M.matte(0x5b2d17), 0.012, 0.165, 0.297); smile.rotation.set(0.34, 0, Math.PI + 0.36); head.add(smile);
+  for (const s of [-1, 1]) { const c = sph(0.055, M.paint(0xe8875f, 0.2), s * 0.225, 0.18, 0.222, 1, 0.8, 0.3); c.rotation.y = s * 0.75; head.add(c); }
+  const fc = faceParts(head, 0.155, 0.302, 0.08, 0x5b2d17, 0x6b3c1f, 0.452, 0.292, 0.13);
   // hobliny ako vlasy
   const shav = new THREE.MeshStandardMaterial({ color: 0xf3cf98, roughness: 0.8, side: THREE.DoubleSide, normalMap: wood.normalMap });
   for (let i = 0; i < 13; i++) {
@@ -231,12 +239,12 @@ function buildD() {
   gun.add(cap(0.03, 0.08, dark, 0, -0.08, -0.05));
   const qv = mesh(lathe(curve([[0, 0], [0.1, 0.01], [0.115, 0.3], [0.13, 0.32], [0.11, 0.33], [0.1, 0.25], [0, 0.24]], 24), 24, [2, 0.6]), M.fabric(0x8a5a35), 0.09, 0.6, -0.34); qv.rotation.z = -0.35; body.add(qv);
   for (let i = 0; i < 4; i++) { const n = nail(0.36); n.scale.set(0.24, 1, 0.24); n.position.set(0.2 + (i % 2) * 0.07, 0.96 + i * 0.012, -0.37 + (i >> 1) * 0.06); n.rotation.z = -0.35; body.add(n); }
-  const hand = limb(gun, 0, 0, 0.26); compact(root, [body, head, hat, ...arms, ...legs, ...lids]); return { root, body, head, arms, legs, lids, hand, hat, cloth: blue };
+  const hand = limb(gun, 0, 0, 0.26); compact(root, [body, head, hat, ...arms, ...legs, ...lids, ...lids.pups, ...fc.mouths, ...fc.brows]); return { root, body, head, arms, legs, lids, hand, hat, cloth: blue, ...fc };
 }
 
 // Procedurálna animácia: beh, skok, dopad, kývanie, žmurkanie
 export class Anim {
-  constructor(m) { this.m = m; this.ph = 0; this.sq = 0; this.sv = 0; this.blink = 2; this.aim = 0; this.spin = 0; this.t = Math.random() * 9; this.run = 0; this.wave = 0; }
+  constructor(m) { this.m = m; this.ph = 0; this.sq = 0; this.sv = 0; this.blink = 2; this.aim = 0; this.spin = 0; this.t = Math.random() * 9; this.run = 0; this.wave = 0; this.joy = 0; this.still = 0; this.ly = 0; this.lx = 0; this.fid = 0; this.br = 0; }
   update(dt, s) {
     const { m } = this; this.t += dt;
     const sp = Math.min(1, s.speed / 6.6); this.run += ((s.grounded ? sp : 0) - this.run) * Math.min(1, dt * 12);
@@ -256,8 +264,16 @@ export class Anim {
     const up = s.swing ? -3.0 : -1.55 - (s.pitch || 0);
     m.arms[1].rotation.x = THREE.MathUtils.lerp(sn * 0.9 * r - air * 0.6, up, this.aim); m.arms[1].rotation.z = THREE.MathUtils.lerp(0.4 + air * 0.9 + idle * 0.03, 0.05, this.aim);
     m.head.rotation.x = -r * 0.1 + idle * 0.02 - air * s.vy * 0.012; m.head.rotation.z = Math.sin(this.t * 0.9) * 0.05 * (1 - r) - sn * 0.03 * r; m.head.rotation.y = Math.sin(this.t * 0.55) * 0.2 * (1 - r) * (1 - this.aim);
+    // pohľad na spoluhráča, nečinnosť, radosť a mimika
+    const free = (1 - r) * (1 - this.aim) * (s.grounded ? 1 : 0.3), lk = Math.min(1, dt * 6), LY = s.look ? s.look[0] : 0, LX = s.look ? s.look[1] : 0; this.ly += (LY - this.ly) * lk; this.lx += (LX - this.lx) * lk; const q = this.ly ? free : 0; m.head.rotation.y = m.head.rotation.y * (1 - Math.min(1, Math.abs(this.ly) * 3) * free) + this.ly * 0.75 * q; m.head.rotation.x += this.lx * 0.7 * free;
+    this.still = sp < 0.05 && s.grounded && !s.aim && !w ? this.still + dt : 0; const F = this.still > 5 ? (this.still - 5) % 7 : 0, kind = Math.floor((this.still - 5) / 7) % 3, e = F > 0 && F < 2.6 ? Math.sin(F / 2.6 * Math.PI) : 0;
+    if (e && !this.joy) { if (kind === 0) { m.arms[0].rotation.x -= e * 2.9; m.arms[1].rotation.x -= e * 2.9; m.body.scale.y += e * 0.05; m.head.rotation.x -= e * 0.35; } if (kind === 1) { m.legs[1].rotation.x = -Math.abs(Math.sin(F * 9)) * 0.32 * e; m.arms[0].rotation.z = -0.95 * e - 0.4 * (1 - e); m.arms[0].rotation.x = -0.5 * e; } if (kind === 2) { m.body.rotation.y += Math.sin(F * 2.4) * 0.5 * e; m.head.rotation.y += Math.sin(F * 2.4) * 0.5 * e; } }
+    if (this.joy > 0) { this.joy = Math.max(0, this.joy - dt); const h = Math.abs(Math.sin(this.t * 7.5)), k = Math.min(1, this.joy * 3); m.body.position.y += h * 0.42 * k; m.body.rotation.y += Math.sin(this.t * 3.7) * 0.5 * k; m.body.rotation.z += Math.sin(this.t * 7.5) * 0.1 * k; for (const [i, sd] of [[0, -1], [1, 1]]) { m.arms[i].rotation.x = -0.25 * k; m.arms[i].rotation.z = sd * (2.45 + Math.sin(this.t * 15 + i) * 0.3) * k; } m.legs[0].rotation.x = h * 0.4 * k; m.legs[1].rotation.x = -h * 0.4 * k; }
+    const mo = s.sad ? 2 : this.joy > 0 || s.scared || (!s.grounded && s.vy < -9) || this.spin > 0.2 ? 1 : 0; m.mouths.forEach((o, i) => { o.visible = i === mo; }); if (mo === 1) m.mouths[1].scale.setScalar(s.scared ? 1.15 : 0.95 + Math.sin(this.t * 11) * 0.08);
+    this.br += ((s.sad ? -1 : s.scared || this.joy > 0 ? 1 : s.aim ? -0.6 : 0) - this.br) * Math.min(1, dt * 10); m.brows.forEach((b, i) => { const d = i ? 1 : -1; b.position.y = m.brows.y + this.br * (this.br > 0 ? 0.04 : s.sad ? 0.004 : 0.03); b.rotation.z = s.sad ? d * -0.42 : this.br < 0 ? d * -this.br * 0.45 : 0; });
+    m.lids.pups.forEach((o) => { o.position.x = this.ly * 0.026 * free + Math.sin(this.t * 0.55) * 0.012 * (1 - Math.min(1, Math.abs(this.ly) * 3)); o.position.y = -this.lx * 0.02 * free; });
     this.blink -= dt; if (this.blink < -0.14) this.blink = 1.5 + Math.random() * 3.5;
-    const c = this.blink < 0 ? 0.9 : -0.75; m.lids.forEach((l) => { l.rotation.x += (c - l.rotation.x) * Math.min(1, dt * 32); });
+    const c = this.blink < 0 ? 0.9 : s.sad ? -0.35 : s.scared ? -0.95 : -0.75; m.lids.forEach((l) => { l.rotation.x += (c - l.rotation.x) * Math.min(1, dt * 32); });
   }
   hit(v) { this.sv -= v; }
 }

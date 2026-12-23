@@ -21,18 +21,19 @@ const FX = {
   coin: (t) => [1318, 1760, 2637].forEach((f, i) => tone(f, t + i * 0.055, 0.35, 0.09, 'sine', rev)), coin2: (t) => tone(1318, t, 0.3, 0.1),
   hit: (t) => { noise(t, 0.2, 0.6, 400, 0.7); tone(220, t, 0.3, 0.2, 'square', master, 70); }, thud: (t) => { tone(95, t, 0.45, 0.6, 'sine', master, 32); noise(t, 0.25, 0.5, 200, 0.6, 'lowpass'); },
   good: (t) => [523, 659, 784, 1047].forEach((f, i) => tone(f, t + i * 0.08, 0.5, 0.12, 'triangle', rev)), win: (t) => [523, 659, 784, 1047, 784, 1047, 1319, 1568].forEach((f, i) => { tone(f, t + i * 0.13, 0.9, 0.16, 'triangle', rev); tone(f / 2, t + i * 0.13, 0.6, 0.08); }),
+  roar: (t) => { tone(150, t, 1.3, 0.4, 'sawtooth', rev, 48); tone(95, t + 0.05, 1.2, 0.4, 'square', master, 40); noise(t, 1.1, 0.5, 340, 0.6, 'lowpass'); }, ping: (t) => { tone(1568, t, 0.35, 0.14, 'sine', rev); tone(2093, t + 0.11, 0.5, 0.12, 'sine', rev); }, boing: (t) => { tone(170, t, 0.32, 0.26, 'triangle', master, 640); tone(340, t + 0.03, 0.24, 0.1, 'sine', rev, 1100); },
   poof: (t) => { noise(t, 0.3, 0.25, 700); tone(500, t, 0.3, 0.1, 'sine', master, 160); }, no: (t) => tone(200, t, 0.1, 0.08, 'square'), love: (t) => [784, 988].forEach((f, i) => tone(f, t + i * 0.1, 0.4, 0.1, 'sine', rev)), creak: (t) => tone(120, t, 0.25, 0.07, 'sawtooth', master, 210),
 };
 export function sfx(n) { if (ac && on && ac.state === 'running') FX[n]?.(ac.currentTime + 0.002); }
 export const mood = { boss: false, key: 0 };
 function play() {
   const ch = [[0, 4, 7, 11], [9, 12, 16, 19], [5, 9, 12, 16], [7, 11, 14, 17], [4, 7, 11, 14], [9, 12, 16, 19], [2, 5, 9, 12], [7, 11, 14, 17]], bs = [[9, 12, 16, 21], [5, 9, 12, 17], [2, 5, 9, 14], [4, 8, 11, 16]];
-  const KEY = [0, 5, 2, -3, 7, -5, 4, -2], hz = (n) => 261.63 * 2 ** ((n + KEY[mood.key % 8]) / 12); let step = 0, next = ac.currentTime + 0.2;
+  const KEY = [0, 5, 2, -3, 7, -5, 4, -2, -4, 3, 6], hz = (n) => 261.63 * 2 ** ((n + KEY[mood.key % 11]) / 12); let step = 0, next = ac.currentTime + 0.2;
   const mel = [7, null, 4, 7, null, 11, 9, null, 7, 4, null, 2, 4, null, null, 0, null, 2, 4, 7, null, 9, 7, null];
   timer = setInterval(() => {
     if (ac.state !== 'running') return; if (next < ac.currentTime) next = ac.currentTime + 0.05;
     while (next < ac.currentTime + 0.35) {
-      const B = mood.boss, C = B ? bs : ch, bar = Math.floor(step / 6) % C.length, c = C[bar], k = step % 6, d = B ? 0.17 : [0.235, 0.21, 0.2, 0.26, 0.195, 0.29, 0.185, 0.27][mood.key % 8];
+      const B = mood.boss, C = B ? bs : ch, bar = Math.floor(step / 6) % C.length, c = C[bar], k = step % 6, d = B ? 0.17 : [0.235, 0.21, 0.2, 0.26, 0.195, 0.29, 0.185, 0.27, 0.3, 0.225, 0.18][mood.key % 11];
       if (k === 0) { tone(hz(c[0] - 24), next, 1.1, 0.24, 'triangle', music); if (B) tone(60, next, 0.18, 0.5, 'sine', music, 35); } if (B && k === 3) tone(hz(c[2] - 24), next, 0.4, 0.2, 'triangle', music);
       if (k % 2 === 0 || B) tone(hz(c[[0, 1, 2, 3, 2, 1][k]]), next, 0.7, 0.07, 'triangle', music);
       const m = mel[step % mel.length]; if (m !== null && (B || Math.floor(step / 48) % 3 !== 2)) { tone(hz(m + 12 + (B ? -3 : 0)), next, 1.3, 0.085, 'sine', music); tone(hz(m + 24 + (B ? -3 : 0)), next, 0.4, 0.024, 'sine', music); }

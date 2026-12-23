@@ -6,6 +6,7 @@ import { canvasTex } from './textures.js';
 import * as P from './models.js';
 import { V, BLUE, RED, near } from './kit.js';
 import { bossSeg } from './bosses.js';
+import { N } from './segs2.js';
 
 const grp = (...a) => { const g = new THREE.Group(); a.forEach((o) => g.add(o)); return g; };
 const colr = (w) => (w === 'd' ? BLUE : RED);
@@ -13,7 +14,7 @@ const NAME = { d: 'Drevko', g: 'Gombička' }, GEN = { d: 'Drevka', g: 'Gombičku
 const easy = (k) => k.w.solo ? 1.7 : 1;
 
 // Most, ktorý sa sklopí z druhej strany. s.br: 0..1
-function bridge(k, za, zb, x = 3.7) {
+export function bridge(k, za, zb, x = 3.7) {
   const L = Math.abs(zb - za) + 0.3, g = k.dyn(new THREE.Group(), x, -0.16, zb); const m = k.th.bridge(L); m.position.z = L / 2; g.add(m);
   for (const s of [-1, 1]) { const h = mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.9, 16), M.metal(0xe2b050)); h.rotation.z = Math.PI / 2; h.position.set(s * 1.1, 0.05, 0); g.add(h); }
   const c = k.box(x - 1.5, x + 1.5, -0.32, 0, za + 0.2, zb, { on: false });
@@ -21,7 +22,7 @@ function bridge(k, za, zb, x = 3.7) {
   return { host(dt, s) { if (!s.br && k.held('br')) s.br = 0.001; if (s.br > 0 && s.br < 1) { s.br = Math.min(1, s.br + dt * 0.95); if (s.br === 1) k.emit('thud', 0.55, x, 0.2, za, 0xf0d0a0, 16); } }, tick(s) { c.on = s.br > 0.97; }, view(s) { g.rotation.x = -Math.PI / 2 * 0.96 * (1 - (s.br < 1 ? s.br * s.br : 1)); } };
 }
 // Srdcová brána na konci úlohy. s.op otvára, s.dr je priebeh
-function heartDoor(k, z, w = 7.35) {
+export function heartDoor(k, z, w = 7.35) {
   const hs = [-1, 1].map((q) => { const g = k.dyn(new THREE.Group(), q * w, 0, z); g.add(mesh(rbox(w, 6, 0.5, 0.24, 0.14, 'x'), M.varnish(q < 0 ? 0x8fb6b4 : 0xdb9a80), -q * w / 2, 3, 0));
     const h = new THREE.Shape(); h.moveTo(0, -1.5); h.bezierCurveTo(-0.5, -0.9, -1.75, -0.2, -1.6, 0.75); h.bezierCurveTo(-1.45, 1.5, -0.4, 1.6, 0, 0.75); h.closePath(); const he = extr(h, 0.16, 0.05, 3); const m = M.paint(q < 0 ? BLUE : RED, 1), o = mesh(he, m, -q * (w - 0.02), 3.2, 0.22); if (q > 0) { o.rotation.y = Math.PI; o.position.z = 0.44; } g.add(o);
     for (let i = 0; i < 2; i++) g.add(mesh(rbox(w * 0.87, 0.5, 0.2, 0.08), M.metal(0xe2b050, 0.35), -q * w / 2, 1 + i * 4.1, 0.3)); compact(g, []); return g; });
@@ -53,7 +54,7 @@ export const B = {
   // Skákanie po plošinách
   course(k, { n = 8, kinds = ['still', 'bob'], rise = 0.5 }) {
     k.floor(-6, 6, 0, -6); k.deco(-6, 6, -1, -5, 0, 2); const pads = [], T = 5.3; let y = 0;
-    for (let i = 0; i < n; i++) { const kind = kinds[i % kinds.length], x = [0, 2.2, -1.8, 1.4, -2.4, 0.6][i % 6], z = -8.2 - i * T, r = kind === 'fall' ? 1.35 : 1.6; y += i % 3 === 2 ? -rise * 0.5 : rise; const o = k.dyn(k.th.pad(r, i), x, y, z); pads.push({ kind, x, y, z, r, o, c: k.cyl(x, z, r, y - 0.6, y), ph: i * 1.3, f: 0, sag: 0 }); if (i % 2) k.coin(x, y + 1, z); if (i === (n >> 1)) { k.cp(x, y, z, { hop: 1 }); const q = x > 0 ? -1 : 1, a = k.add(k.th.pad(1.2, i + 1), x + q * 5.2, y + 0.5, z - 1); k.cyl(x + q * 5.2, z - 1, 1.2, y - 0.1, y + 0.5); k.thimble(x + q * 5.2, y + 1.5, z - 1); } }
+    for (let i = 0; i < n; i++) { const kind = i === (n >> 1) ? 'still' : kinds[i % kinds.length], x = [0, 2.2, -1.8, 1.4, -2.4, 0.6][i % 6], z = -8.2 - i * T, r = kind === 'fall' ? 1.35 : 1.6; y += i % 3 === 2 ? -rise * 0.5 : rise; const o = k.dyn(k.th.pad(r, i), x, y, z); pads.push({ kind, x, y, z, r, o, c: k.cyl(x, z, r, y - 0.6, y), ph: i * 1.3, f: 0, sag: 0 }); if (i % 2) k.coin(x, y + 1, z); if (i === (n >> 1)) { k.cp(x, y, z, { hop: 1 }); const q = x > 0 ? -1 : 1, a = k.add(k.th.pad(1.2, i + 1), x + q * 5.2, y + 0.5, z - 1); k.cyl(x + q * 5.2, z - 1, 1.2, y - 0.1, y + 0.5); k.thimble(x + q * 5.2, y + 1.5, z - 1); } }
     const len = 8.2 + (n - 1) * T + 2.4 + 7, dy = Math.round((y + 0.2) * 10) / 10; k.floor(-6, 6, -(len - 7), -len, dy); k.deco(-6, 6, -(len - 5), -len + 1, dy, 1); k.cp(0, dy, -(len - 4));
     return { len, dy, low: -1, tick(dt) { const t = k.w.clock; for (const p of pads) { let x = p.x, h = p.y; if (p.kind === 'bob') h += Math.sin(t * 1.1 + p.ph) * 0.55; if (p.kind === 'slide') x += Math.sin(t * 0.9 + p.ph) * 1.9; if (p.kind === 'fall') { const on = Object.values(k.w.chars).some((c) => c.b.ground === p.c && c.b.grounded); if (on || p.f > 0) p.f += dt; if (p.f > 0.75) h -= Math.min(14, (p.f - 0.75) ** 2 * 14); if (p.f > 3.4) p.f = 0; } k.move(p.c, x, h, p.z); } },
       view(dt, s, t) { for (const p of pads) { const on = Object.values(k.w.chars).some((c) => c.b.ground === p.c); p.sag += ((on ? 1 : 0) - p.sag) * Math.min(1, dt * 9); p.o.position.set(p.c.x + (p.f > 0 && p.f < 0.75 ? Math.sin(t * 50) * 0.05 : 0), p.c.y1 - k.y - p.sag * 0.05, p.z); p.o.rotation.z = p.sag * 0.02; } }, pads,
@@ -188,7 +189,7 @@ export const B = {
       hazard(c) { const p = k.lp(c.b.p); for (const b of bs) if (b.z < b.b && Math.hypot(p.x - b.x, p.z - b.z) < 1.35 && p.y < 1.9) return [b.x, k.z + b.z - 0.5]; }, solve(s) { s.dr.fill(1); s.l.fill(0); },
       hint: (w, s, z) => (s.l.every((l) => !l) ? '' : w === k.ho ? 'Vyhýbaj sa. Pri bráne podrž oko, aby sa ukázala zámka' : `Vyhýbaj sa. Keď ${NAME[k.ho]} podrží oko, zasiahni zámku trikrát`) };
   },
-  boss: bossSeg,
+  boss: bossSeg, ...N,
 
   // Minihry proti sebe
   arena(k, { mode }) {

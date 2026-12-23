@@ -14,7 +14,7 @@ export class Body {
   // inp: {x,z: želaný smer vo svete, jump: stlačené v tomto kroku, held}
   step(dt, inp, cols, rope, who) {
     const { p, v } = this;
-    this.q.copy(p); this.landed = 0; this.jumped = false;
+    this.q.copy(p); this.landed = 0; this.jumped = false; this.bounced = null;
     this.stun = Math.max(0, this.stun - dt); this.inv = Math.max(0, this.inv - dt);
     const ctl = this.stun > 0 ? 0 : 1;
     if (this.ground && this.grounded) { p.x += this.ground.dx; p.z += this.ground.dz; if (this.ground.dy) p.y += this.ground.dy; }
@@ -43,7 +43,8 @@ export class Body {
         if (this.coyote > 0) { v.y = 10.4; this.buffer = this.coyote = 0; this.grounded = false; this.jumped = true; this.air = 1; }
         else if (this.air > 0) { v.y = 9.6; this.buffer = 0; this.air--; this.jumped = 2; }
       }
-      if (!inp.held && v.y > 4 && !this.stun) v.y -= 40 * dt;
+      if (this.boost && v.y < 3) this.boost = 0;
+      if (!inp.held && v.y > 4 && !this.stun && !this.boost) v.y -= 40 * dt;
       v.y -= (v.y > 0 ? 25 : 33) * dt; v.y = Math.max(v.y, -22);
       p.addScaledVector(v, dt);
     }
@@ -60,6 +61,7 @@ export class Body {
       const slack = Math.max(0.32, -v.y * dt * 2);
       if (v.y <= (c.dy > 0 ? 3 : 0.01) && this.q.y >= c.y1 - slack - Math.max(0, c.dy) && !c.wall) {
         if (d > R * 0.72) continue;
+        if (c.bo) { p.y = c.y1 + 0.03; v.y = c.bo; this.bounced = c; this.boost = 1; this.air = 1; this.buffer = 0; continue; }
         if (!was && v.y < -4) this.landed = -v.y;
         p.y = c.y1; v.y = 0; this.grounded = true; this.ground = c; this.air = 1; continue;
       }
