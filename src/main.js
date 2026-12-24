@@ -17,7 +17,7 @@ import { initFx, spawnPart, burst, puff, partsTick, addWave, waves, wavesTick, c
 import { makeCine } from './cine.js';
 
 save.migrate(LEVELS.map((l) => l.rev || 0));
-const VER = '5.0', $ = (s) => document.querySelector(s), ui = $('#ui'), hud = $('#hud');
+const VER = '5.1', $ = (s) => document.querySelector(s), ui = $('#ui'), hud = $('#hud');
 const Q = new URLSearchParams(location.search), TICK = 1 / 60, clamp = THREE.MathUtils.clamp, V3 = THREE.Vector3;
 const NAME = { d: 'Drevko', g: 'Gombička' }, other = (c) => (c === 'd' ? 'g' : 'd');
 const screen = (html) => { ui.innerHTML = html; return (s) => ui.querySelector(s); };
@@ -109,7 +109,15 @@ function charTick(c, dt) {
   if (b.grounded || b.water > 0) for (let k = c.cp + 1; k < W.cps.length; k++) { const q = W.cps[k]; if (q.z < p.z - 30) break; if ((!q.who || q.who === c.who) && p.z < q.z + 1.5 && p.y > q.y - 0.5 && !(q.fight && !W.segs[q.seg].fight(W.segs[q.seg].s))) { if (q.seg !== W.cps[c.cp].seg) c.hp = HP(); c.cp = k; } }
   if (p.y < W.floorY(p.z) - 7) { event({ k: 'poof', x: p.x, y: p.y, z: p.z }); c.dead = 1; c.rope = c.pull = null; }
 }
+// V hre pre jedného vedie druhú postavu počítač, ale len v úlohách, ktoré treba robiť naraz
+let mkBot = null, help = null; const HG = { chars, get W() { return W; }, waves, camYaw: 0 };
+function helper(dt) {
+  const o = chars[other(me)], sg = segOf(o); if (!mkBot || !sg?.bot || sg.i > segOf(mine()).i || W.won) { if (help) { Object.assign(o.input, { x: 0, z: 0, act: false, held: false }); help = null; } return; }
+  if (help?.o !== o || help.W !== W) help = { o, W, it: mkBot(HG, o.who, false), t: 0 }; if (help.t > 0) { help.t -= dt; return; }
+  try { if (help.it.next().done) help.t = 2; } catch { Object.assign(o.input, { x: 0, z: 0, act: false, held: false }); help = { o, W, it: mkBot(HG, o.who, false), t: 1 }; }
+}
 function tick(dt) {
+  if (solo && playing && !bot) helper(dt);
   window.__bot?.(); // len automatické testy
   if (isHost) W.host(dt); else W.follow(dt);
   W.tick(dt); for (const c of Object.values(chars)) if (c.local) charTick(c, dt); wavesTick(dt, chars, (c, x, z, f) => { if (!(solo && c !== mine()) && !W.won) hurt(c, x, z, f); }); beamsTick(dt); shotsTick(dt, (s) => { if (s.own) event({ k: 'use', id: s.id, w: s.who }); else sfx('nail'); });
@@ -135,7 +143,7 @@ async function startLevel(m) {
   if (cur.id !== m.id) return; W.time = m.t || 0; const wait = (Q.has('test') ? 0 : 2600) - (performance.now() - t0); if (wait > 0) await new Promise((r) => setTimeout(r, wait)); if (cur?.id !== m.id) return;
   if (!isHost) { net.send({ t: 'rdy', id: m.id }); if (m.run) go(); else { const e = $('#ls'); if (e) e.textContent = 'Čakám na hostiteľa'; } } else if (solo || peerReady === m.id) { net?.send({ t: 'go', id: m.id }); go(); } else { const e = $('#ls'); if (e) e.textContent = 'Druhý telefón ešte načítava'; }
 }
-function go() { if (playing) return; ready = playing = true; ui.innerHTML = ''; hud.hidden = false; $('#bSwap').hidden = !solo; $('#rot').classList.add('need'); hudChar(); for (const c of Object.values(chars)) { c.local = solo || c.who === me; c.vis.copy(c.b.p); } camYaw = 0; camPitch = 0.36; camF.copy(chars[me].b.p); camTick(0.016, true); mood.key = cur.l < 100 ? cur.l : 6; last = performance.now(); if (!versus() && !cur.seg && (!Q.has('test') || Q.has('cine')) && W.time < 3) startCine('in'); }
+function go() { if (playing) return; if (solo && !mkBot) import('./bots.js').then((m) => { mkBot = m.makeBot; }); ready = playing = true; ui.innerHTML = ''; hud.hidden = false; $('#bSwap').hidden = !solo; $('#rot').classList.add('need'); hudChar(); for (const c of Object.values(chars)) { c.local = solo || c.who === me; c.vis.copy(c.b.p); } camYaw = 0; camPitch = 0.36; camF.copy(chars[me].b.p); camTick(0.016, true); mood.key = cur.l < 100 ? cur.l : 6; last = performance.now(); if (!versus() && !cur.seg && (!Q.has('test') || Q.has('cine')) && W.time < 3) startCine('in'); }
 // ---------- Scénky ----------
 function startCine(k) { cine = makeCine(k, W, chars, defOf(cur.l)); hud.hidden = true; clearPings(); $('#hint').classList.remove('on'); screen(`<div class="cine"><i class="bk"></i><h2></h2><p></p><button class="btn txt" id="sk">Preskočiť</button></div>`)('#sk').onclick = () => event({ k: 'skip', w: me }); if (k === 'out') for (const c of Object.values(chars)) if (c.local) { const s = W.segs.find((q) => q.boss); if (s) c.b.place(c.who === 'd' ? -0.85 : 0.85, s.y0 + 0.05, s.z0 + s.cz + 9); c.b.yaw = c.who === 'd' ? 0.18 : -0.18; c.dead = c.dn = 0; c.b.inv = c.b.stun = 0; c.vis.copy(c.b.p); } }
 function cineTick(dt) {

@@ -59,7 +59,7 @@ export function crew(k, o) {
     host(dt, s, done) { if (!s.cgo && s.cr.d && s.cr.g) { s.cgo = 1; k.emit('good', 0.1); } if (done && s.cgo && s.cx < 1) { s.cx = Math.min(1, s.cx + dt * 0.8); if (s.cx >= 1) s.cr = { d: 0, g: 0 }; } return s.cgo && !done; },
     seat(c, s) { const w = c.who; if (!s.cr[w]) return null; const a = s.cgo ? pos(w, s) : [P[w][0], P[w][2] || 0, P[w][1], PI], e = ease(clamp(s.cx, 0, 1)); if (!e) return a; const b = out[w]; return [lerp(a[0], b[0], e), lerp(a[1], b[2] || 0, e) + Math.sin(e * PI) * 2.5, lerp(a[2], b[1], e), PI]; },
     solve(s) { s.cgo = 1; s.cx = 1; s.cr = { d: 0, g: 0 }; }, view(s, t) { W.forEach((w, i) => pt[i].set(!s.cr[w] && !s.cx, t)); }, on: (s) => s.cgo && !s.cx,
-    *sit(h, S) { yield* h.go(P[h.who][0], P[h.who][1]); yield* h.tap('sit' + h.who, () => S().cr[h.who]); h.stop(); yield* h.wait(() => S().cgo); }, *leave(h, S) { h.i.act = h.i.jump = h.i.held = false; h.stop(); yield* h.wait(() => S().cx >= 1 && !S().cr[h.who]); } };
+    *sit(h, S) { if (S().cgo) return; yield* h.go(P[h.who][0], P[h.who][1]); yield* h.tap('sit' + h.who, () => S().cr[h.who]); h.stop(); yield* h.wait(() => S().cgo); }, *leave(h, S) { h.i.act = h.i.jump = h.i.held = false; h.stop(); yield* h.wait(() => S().cx >= 1 && !S().cr[h.who]); } };
 }
 // smer páčky v štyroch smeroch: 0 vľavo, 1 hore, 2 vpravo, 3 dole, -1 nič
 export const dir4 = (q, m = 0.5) => (Math.hypot(q.x, q.z) < m ? -1 : Math.abs(q.x) > Math.abs(q.z) ? (q.x < 0 ? 0 : 2) : q.z < 0 ? 1 : 3);
