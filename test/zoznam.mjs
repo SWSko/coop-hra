@@ -1,0 +1,5 @@
+// Výpis úsekov so súbojom: node test/zoznam.mjs [od levelu]
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ channel: 'chrome', args: ['--use-angle=d3d11'] }), p = await b.newPage({ viewport: { width: 320, height: 160 } }); await p.goto('http://localhost:5190/?test&noao'); await p.waitForFunction(() => window.__g?.makeBot, null, { timeout: 40000 }); await p.evaluate(() => { document.querySelector('#solo').click(); document.querySelector('.who .g').click(); });
+p.on("pageerror", (e) => console.log("ERR", e.message, e.stack.slice(0, 400))); p.on("console", (m) => m.type() === "error" && console.log(m.text().slice(0, 400)));
+for (let l = +(process.argv[2] || 0); l < 15; l++) { await p.evaluate((l) => __g.pickLevel(l, 10), l); await p.waitForFunction((l) => __g.playing && __g.cur?.l === l, l, { timeout: 60000 }); console.log(l, await p.evaluate(() => __g.LEVELS[__g.cur.l].rev + ' ' + __g.W.segs.length + ' ' + __g.W.segs.filter((s) => s.boss || s.s?.hp !== undefined).map((s) => `${s.i}:${s.type || ''} boss=${!!s.boss} hp=${s.s.hp}/${s.hpMax} st=${s.s.st} d=${!!s.s.d} fight=${!!s.fight?.(s.s)}`).join(' | '))); } await b.close();
