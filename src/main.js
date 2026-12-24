@@ -17,7 +17,7 @@ import { initFx, spawnPart, burst, puff, partsTick, addWave, waves, wavesTick, c
 import { makeCine } from './cine.js';
 
 save.migrate(LEVELS.map((l) => l.rev || 0));
-const VER = '5.2', $ = (s) => document.querySelector(s), ui = $('#ui'), hud = $('#hud');
+const VER = '5.3', $ = (s) => document.querySelector(s), ui = $('#ui'), hud = $('#hud');
 const Q = new URLSearchParams(location.search), TICK = 1 / 60, clamp = THREE.MathUtils.clamp, V3 = THREE.Vector3;
 const NAME = { d: 'Drevko', g: 'Gombička' }, other = (c) => (c === 'd' ? 'g' : 'd');
 const screen = (html) => { ui.innerHTML = html; return (s) => ui.querySelector(s); };
