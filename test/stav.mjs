@@ -1,0 +1,7 @@
+// Obrázok v okamihu, keď platí podmienka nad stavom úseku: node test/stav.mjs <priečinok> <level> <úsek> <d|g> "<podmienka so s>" [max sekúnd]
+import { chromium } from 'playwright-core';
+const [out, lv, seg, kto, pod, max = 90] = process.argv.slice(2), b = await chromium.launch({ channel: 'chrome', args: ['--use-angle=d3d11', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 844, height: 390 } });
+p.on('pageerror', (e) => console.log('ERR', e.message));
+await p.goto('http://localhost:5190/?test&hq'); await p.waitForFunction(() => window.__g?.makeBot, null, { timeout: 45000 }); await p.evaluate(([l, s, w]) => { document.querySelector('#solo').click(); document.querySelector('.who .' + w).click(); const L = __g.LEVELS[l]; L.segs = L.segs.slice(s, s + 2); __g.pickLevel(l, 0); }, [+lv, +seg, kto]); await p.waitForFunction(() => __g.playing, null, { timeout: 60000 });
+console.log(await p.evaluate(([c, max]) => { const g = __g, f = new Function('s', 'return ' + c); g.bot = true; g.solo = false; const D = g.makeBot(g, 'd'), G = g.makeBot(g, 'g'); let i = 0; for (; i < max * 60; i++) { D.next(); G.next(); g.tick(1 / 60); if (f(g.W.segs[0].s)) break; } for (const w of ['d', 'g']) Object.assign(g.chars[w].input, { x: 0, z: 0, act: false, jump: false, held: false }); for (let k = 0; k < 14; k++) { g.tick(1 / 60); g.render(1 / 60, 1); } g.camSnap(); g.render(0, 1); return 'čas ' + (i / 60).toFixed(1); }, [pod, +max]));
+await p.waitForTimeout(80); await p.screenshot({ path: `${out}/T${lv}_${seg}${kto}.png` }); await b.close();
