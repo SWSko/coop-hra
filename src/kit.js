@@ -18,8 +18,8 @@ export class Kit {
     Object.assign(this, { w, i, y, z, sh, ho: other(sh), th: w.theme, cols: [], targets: [], cps: [], coins: [], fx: [] });
     this.st = new THREE.Group(); this.dg = new THREE.Group(); for (const g of [this.st, this.dg]) g.position.set(0, y, z);
   }
-  add(o, x = 0, y = 0, z = 0, ry = 0, rx = 0, rz = 0, s = 1) { o.position.set(x, y, z); o.rotation.set(rx, ry, rz); if (s !== 1) o.scale.setScalar(s); this.st.add(o); return o; }
-  dyn(o, x = 0, y = 0, z = 0) { o.position.set(x, y, z); this.dg.add(o); return o; }
+  add(o, x, y = 0, z = 0, ry = 0, rx = 0, rz = 0, s = 1) { if (x === undefined) { this.st.add(o); return o; } o.position.set(x, y, z); o.rotation.set(rx, ry, rz); if (s !== 1) o.scale.setScalar(s); this.st.add(o); return o; }
+  dyn(o, x, y = 0, z = 0) { if (x !== undefined) o.position.set(x, y, z); this.dg.add(o); return o; }
   col(c) { c.y0 += this.y; c.y1 += this.y; if (c.t === 'b') { c.z0 += this.z; c.z1 += this.z; } else c.z += this.z; this.cols.push(c); return c; }
   box(x0, x1, y0, y1, za, zb, e) { return this.col(box(x0, x1, y0, y1, Math.min(za, zb), Math.max(za, zb), e)); }
   cyl(x, z, r, y0, y1, e) { return this.col(cyl(x, z, r, y0, y1, e)); }
@@ -38,6 +38,8 @@ export class Kit {
     const g = new THREE.Group(), m = M.metal(GOLD, 0.25); g.add(mesh(new THREE.TorusGeometry(0.46, 0.12, 12, 30), m), mesh(new THREE.SphereGeometry(0.17, 14, 10), m, 0, -0.6, 0)); (o.parent || this.dg).add(g); g.position.set(o.px ?? x, o.py ?? y, o.pz ?? z);
     return this.target({ id, kind: 'hold', who: o.who || this.ho, pos: V(x, y, z), range: o.range || 16, ok, obj: g, prog: o.prog, back: o.back });
   }
+  // miesto, kde stačí stlačiť tlačidlo; who = '' znamená, že môže hocikto
+  spot(id, who, x, y, z, r, label, ok) { return this.target({ id, kind: 'tap', who, pos: V(x, y + 0.9, z), range: r + 1.2, label, ok: (p, s) => Math.hypot(p.x - x, p.z - this.z - z) < r && Math.abs(p.y - this.y - y) < 2.2 && (!ok || ok(s, p)) }); }
   post(x, z, h, ring = 0.5) { this.add(mesh(new THREE.CylinderGeometry(0.15, 0.22, h, 14), M.varnish(0x9a5f34)), x - ring, h / 2, z); this.add(mesh(new THREE.CylinderGeometry(0.1, 0.1, ring * 1.6, 10), M.varnish(0x9a5f34)), x - ring * 0.3, h, z, 0, 0, Math.PI / 2); this.cyl(x - ring, z, 0.24, 0, h); }
   coin(x, y, z) { this.coins.push({ k: 'c', x, y, z }); }
   thimble(x, y, z) { this.coins.push({ k: 't', x, y, z }); }

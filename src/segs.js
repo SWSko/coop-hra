@@ -8,6 +8,7 @@ import { V, BLUE, RED, near } from './kit.js';
 import { bossSeg } from './bosses.js';
 import { N } from './segs2.js';
 import { C } from './segs3.js';
+import { TASKS } from './tasks.js';
 
 const grp = (...a) => { const g = new THREE.Group(); a.forEach((o) => g.add(o)); return g; };
 const colr = (w) => (w === 'd' ? BLUE : RED);
@@ -190,7 +191,7 @@ export const B = {
       hazard(c) { const p = k.lp(c.b.p); for (const b of bs) if (b.z < b.b && Math.hypot(p.x - b.x, p.z - b.z) < 1.35 && p.y < 1.9) return [b.x, k.z + b.z - 0.5]; }, solve(s) { s.dr.fill(1); s.l.fill(0); },
       hint: (w, s, z) => (s.l.every((l) => !l) ? '' : w === k.ho ? 'Vyhýbaj sa. Pri bráne podrž oko, aby sa ukázala zámka' : `Vyhýbaj sa. Keď ${NAME[k.ho]} podrží oko, zasiahni zámku trikrát`) };
   },
-  boss: bossSeg, ...N, ...C,
+  boss: bossSeg, ...N, ...C, ...TASKS,
 
   // Minihry proti sebe
   arena(k, { mode }) {

@@ -16,7 +16,8 @@ import { initAudio, sfx, toggleSound, mood } from './audio.js';
 import { initFx, spawnPart, burst, puff, partsTick, addWave, waves, wavesTick, clearFx, addShot, shotsTick, shots, warmFx, umbrella, addPing, pingsTick, clearPings, duoFx, beamsTick, addPrint, printsTick, clearPrints, dust } from './fx.js';
 import { makeCine } from './cine.js';
 
-const VER = '4.1', $ = (s) => document.querySelector(s), ui = $('#ui'), hud = $('#hud');
+save.migrate(LEVELS.map((l) => l.rev || 0));
+const VER = '5.0', $ = (s) => document.querySelector(s), ui = $('#ui'), hud = $('#hud');
 const Q = new URLSearchParams(location.search), TICK = 1 / 60, clamp = THREE.MathUtils.clamp, V3 = THREE.Vector3;
 const NAME = { d: 'Drevko', g: 'Gombička' }, other = (c) => (c === 'd' ? 'g' : 'd');
 const screen = (html) => { ui.innerHTML = html; return (s) => ui.querySelector(s); };
@@ -31,7 +32,7 @@ const mine = () => chars[me], versus = () => cur && cur.l >= 100, targetById = (
 class Char {
   constructor(who) {
     this.who = who; this.model = who === 'g' ? makeGombicka() : makeDrevko(); this.anim = new Anim(this.model); this.b = new Body(); this.cp = 0; this.dead = 0; this.dn = 0; this.rev = 0; this.hp = 3; this.lost = 0; this.rope = null; this.pull = null; this.aimT = 0; this.shotCd = 0; this.net = []; this.local = true; this.steps = 0; this.speed = 0;
-    scene.add(this.model.root); this.vis = new V3(); this.input = { x: 0, z: 0, jump: false, held: false, act: false };
+    scene.add(this.model.root); this.vis = new V3(); this.input = { x: 0, z: 0, jump: false, held: false, act: false }; this.ctl = { x: 0, z: 0, a: 0, j: 0, an: 0, jn: 0 };
     this.line = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1, 8, 24, true), M.yarn(0xf04f6a).clone()); this.line.geometry.translate(0, 0.5, 0); this.line.frustumCulled = false; this.line.castShadow = true; this.line.visible = false; scene.add(this.line); this.lp = this.line.geometry.attributes.position.array.slice(); this.lineT = 0;
     this.umb = umbrella(who === 'g' ? 0xd8404a : 0x2f8fa8); this.umb.visible = false; scene.add(this.umb);
   }
@@ -81,28 +82,30 @@ const okT = (t, p) => { const s = W.segs[t.seg]; return Math.abs(W.segAt(p.z).i 
 function bestTarget(c) {
   let best = null, bs = 1e9; const p = c.b.p, fx = -Math.sin(camYaw), fz = -Math.cos(camYaw);
   for (const t of W.targets) {
-    if (t.who !== c.who || Math.abs(t.pos.z - p.z) > t.range + 1 || !okT(t, p)) continue; const dx = t.pos.x - p.x, dy = t.pos.y - p.y - 1, dz = t.pos.z - p.z, d = Math.hypot(dx, dy, dz); if (d > t.range) continue;
-    const l = Math.hypot(dx, dz) || 1, dot = (dx * fx + dz * fz) / l; if (dot < (t.all ? -1 : -0.35)) continue; const s = t.aim === 'x' ? Math.abs(dx) * 4 + d * 0.1 : d + (1 - dot) * 7; if (s < bs) { bs = s; best = t; }
+    if ((t.who && t.who !== c.who) || Math.abs(t.pos.z - p.z) > t.range + 1 || !okT(t, p)) continue; const dx = t.pos.x - p.x, dy = t.pos.y - p.y - 1, dz = t.pos.z - p.z, d = Math.hypot(dx, dy, dz); if (d > t.range) continue;
+    const l = Math.hypot(dx, dz) || 1, dot = (dx * fx + dz * fz) / l; if (dot < (t.all || t.kind === 'tap' ? -1.1 : -0.35)) continue; const s = t.aim === 'x' ? Math.abs(dx) * 4 + d * 0.1 : t.kind === 'tap' ? d - 20 : d + (1 - dot) * 7; if (s < bs) { bs = s; best = t; }
   } return best;
 }
 function abilities(c, dt) {
   const i = c.input, b = c.b, press = i.act && !c.wasAct, idle = solo && c !== mine(), sg = segOf(c); c.wasAct = i.act; c.shotCd -= dt; c.aimT -= dt; c.tg = !c.rope && !c.pull ? bestTarget(c) : null; const glider = sg.glide && c.who === sg.k.ho;
-  if (press && sg.boss && sg.s.st === 'duo') event({ k: 'duo', w: c.who }); else if (press && sg.tap) sg.tap(c); else if (press && !b.stun) { const t = c.tg; if (!t) { if (!glider) sfx('no'); } else if (t.kind === 'shoot') { if (c.shotCd <= 0) { event({ k: 'shot', w: c.who, id: t.id }); shoot(c, t.id, true); } } else { c.lineT = 0; sfx('thread'); if (t.kind === 'swing') { c.rope = { id: t.id, x: t.pos.x, y: t.pos.y, z: t.pos.z, len: Math.hypot(t.pos.x - b.p.x, t.pos.y - b.p.y - 1.1, t.pos.z - b.p.z) }; b.grounded = false; if (Math.hypot(b.v.x, b.v.z) < 4) { const l = Math.hypot(t.pos.x - b.p.x, t.pos.z - b.p.z) || 1; b.v.x += (t.pos.x - b.p.x) / l * 3; b.v.z += (t.pos.z - b.p.z) / l * 3; } } else { c.pull = t.id; } } }
+  if (press && sg.boss && sg.s.st === 'duo') event({ k: 'duo', w: c.who }); else if (press && sg.tap) sg.tap(c); else if (press && !b.stun) { const t = c.tg; if (!t) { if (!glider && !sg.quiet) sfx('no'); } else if (t.kind === 'tap') { event({ k: 'use', id: t.id, w: c.who }); c.anim.hit(1.5); } else if (t.kind === 'shoot') { if (c.shotCd <= 0) { event({ k: 'shot', w: c.who, id: t.id }); shoot(c, t.id, true); } } else { c.lineT = 0; sfx('thread'); if (t.kind === 'swing') { c.rope = { id: t.id, x: t.pos.x, y: t.pos.y, z: t.pos.z, len: Math.hypot(t.pos.x - b.p.x, t.pos.y - b.p.y - 1.1, t.pos.z - b.p.z) }; b.grounded = false; if (Math.hypot(b.v.x, b.v.z) < 4) { const l = Math.hypot(t.pos.x - b.p.x, t.pos.z - b.p.z) || 1; b.v.x += (t.pos.x - b.p.x) / l * 3; b.v.z += (t.pos.z - b.p.z) / l * 3; } } else { c.pull = t.id; } } }
   if (!i.act && !idle) { if (c.rope) { c.rope = null; b.v.y = Math.max(b.v.y, 0) * 0.7 + 6.4; b.air = 1; sfx('release'); c.anim.spin = 1; } if (c.pull) { c.pull = null; sfx('release'); } }
-  if (c.pull) { const t = targetById(c.pull); if (!t || t.who !== c.who || !okT(t, b.p) || t.pos.distanceTo(b.p) > t.range + 4) c.pull = null; }
+  if (c.pull) { const t = targetById(c.pull); if (!t || (t.who && t.who !== c.who) || !okT(t, b.p) || t.pos.distanceTo(b.p) > t.range + 4) c.pull = null; }
   c.glide = !!(glider && i.act && !b.grounded && !c.pull && !c.rope); if (c.glide) { if (sg.up(b.p)) b.v.y += (6.5 - b.v.y) * Math.min(1, dt * 4) + 30 * dt; else b.v.y = Math.max(b.v.y, -2.1); }
 }
 function turnTo(b, a, k) { b.yaw += Math.atan2(Math.sin(a - b.yaw), Math.cos(a - b.yaw)) * Math.min(1, k); }
+const pick2 = (c, p) => { for (const q of W.items) if (!q.got && Math.abs(q.p.z - p.z) < 1.5 && Math.hypot(q.p.x - p.x, q.p.y - p.y - 0.8, q.p.z - p.z) < 1.35) event({ k: 'item', i: q.i, w: c.who }); };
 function charTick(c, dt) {
   if (c.dead > 0) { c.dead -= dt; if (c.dead <= 0) { const h = c.hp; c.spawn(); c.hp = Math.max(1, h); puff(c.b.p, 10); sfx('land'); } return; }
-  const b = c.b, p = b.p, i = c.input, idle = solo && c !== mine(), cols = W.colsFor(p.z), wet = b.water > 0; b.water = segOf(c).water?.(p) || 0; if (b.water > 0 !== wet) { event({ k: 'fx', s: 'splash', b: [p.x, p.y + 0.9, p.z], c: 0xd8fff6, n: 26 }); }
+  const b = c.b, p = b.p, i = c.input, idle = solo && c !== mine(), cols = W.colsFor(p.z), q0 = c.ctl; if (i.act && !q0.a) q0.an++; if (i.jump) q0.jn++; q0.x = c.dn > 0 ? 0 : i.x; q0.z = c.dn > 0 ? 0 : i.z; q0.a = i.act && !c.dn ? 1 : 0; q0.j = i.held ? 1 : 0; const st = !c.dn && segOf(c).seat?.(c, segOf(c).s), wet = b.water > 0; b.water = segOf(c).water?.(p) || 0; if (b.water > 0 !== wet) { event({ k: 'fx', s: 'splash', b: [p.x, p.y + 0.9, p.z], c: 0xd8fff6, n: 26 }); }
   if (c.dn > 0) { b.step(dt, { x: 0, z: 0 }, cols, null, c.who); if (p.y < W.floorY(p.z) - 8) c.spawn(); else downTick(c, dt); return; }
+  if (st) { const sg = segOf(c); abilities(c, dt); c.rope = null; b.q.copy(p); p.set(st[0], st[1] + sg.y0, st[2] + sg.z0); b.v.set(0, 0, 0); b.grounded = true; b.ground = null; b.air = 1; b.inv = Math.max(0, b.inv - dt); b.stun = 0; if (st[3] !== undefined && !c.pull && c.aimT <= 0) turnTo(b, st[3], dt * 10); i.jump = false; if (!idle && sg.hazard) { const h = sg.hazard(c, sg.s); if (h && h[2]) { hurt(c, h[0], h[1], h[2]); } } pick2(c, p); return; }
   if (c.pull && idle) i.x = i.z = 0; abilities(c, dt); const sl = c.pull ? 0.55 : 1; b.step(dt, { x: i.x * sl, z: i.z * sl, jump: i.jump, held: i.held || c.glide }, cols, c.rope, c.who); i.jump = false;
   if (b.jumped) { sfx(b.jumped === 2 ? 'jump2' : 'jump'); c.anim.hit(-3.2); puff(p, 4); if (b.jumped === 2) c.anim.spin = 1; } if (b.bounced) { sfx('boing'); c.anim.hit(-5); c.anim.spin = 1; puff(p, 8); segOf(c).bounce?.(c, b.bounced); } if (b.landed) { sfx('land'); c.anim.hit(Math.min(5, b.landed * 0.32)); puff(p, 6); }
   const hs = Math.hypot(b.v.x, b.v.z); if (Math.hypot(i.x, i.z) > 0.1 && c.aimT <= 0 && !c.pull) turnTo(b, Math.atan2(i.x, i.z), dt * 14); else if (c.pull) { const t = targetById(c.pull); if (t) turnTo(b, Math.atan2(t.pos.x - p.x, t.pos.z - p.z), dt * 12); }
   if (b.grounded && hs > 2) { c.steps += hs * dt; if (c.steps > 1.75) { c.steps = 0; if (c === mine()) sfx('step'); } }
   if (!idle) for (const s of W.segs) if (s.hazard && Math.abs(s.i - segOf(c).i) <= 1) { const h = s.hazard(c); if (h) { if (h[2] === 0) { const dx = p.x - h[0], dz = p.z - h[1], l = Math.hypot(dx, dz) || 1; p.x += dx / l * 6 * dt; p.z += dz / l * 6 * dt; } else hurt(c, h[0], h[1], h[2]); } }
-  if (c.dn) return; for (const q of W.items) if (!q.got && Math.abs(q.p.z - p.z) < 1.5 && Math.hypot(q.p.x - p.x, q.p.y - p.y - 0.8, q.p.z - p.z) < 1.35) event({ k: 'item', i: q.i, w: c.who });
+  if (c.dn) return; pick2(c, p);
   if (b.grounded || b.water > 0) for (let k = c.cp + 1; k < W.cps.length; k++) { const q = W.cps[k]; if (q.z < p.z - 30) break; if ((!q.who || q.who === c.who) && p.z < q.z + 1.5 && p.y > q.y - 0.5 && !(q.fight && !W.segs[q.seg].fight(W.segs[q.seg].s))) { if (q.seg !== W.cps[c.cp].seg) c.hp = HP(); c.cp = k; } }
   if (p.y < W.floorY(p.z) - 7) { event({ k: 'poof', x: p.x, y: p.y, z: p.z }); c.dead = 1; c.rope = c.pull = null; }
 }
@@ -110,7 +113,7 @@ function tick(dt) {
   window.__bot?.(); // len automatické testy
   if (isHost) W.host(dt); else W.follow(dt);
   W.tick(dt); for (const c of Object.values(chars)) if (c.local) charTick(c, dt); wavesTick(dt, chars, (c, x, z, f) => { if (!(solo && c !== mine()) && !W.won) hurt(c, x, z, f); }); beamsTick(dt); shotsTick(dt, (s) => { if (s.own) event({ k: 'use', id: s.id, w: s.who }); else sfx('nail'); });
-  if (!versus() && playing) { const s = Math.min(segOf(chars.d).i, segOf(chars.g).i); if (s > cur.seg) { cur.seg = s; if (s > (cur.saved || 0) && !W.won) { cur.saved = s; save.check(cur.l, s, Math.round(W.time)); toast('Postup uložený'); } } }
+  if (!versus() && playing) { const s = Math.min(segOf(chars.d).i, segOf(chars.g).i); if (s > cur.seg) { cur.seg = s; if (s > (cur.saved || 0) && !W.won) { cur.saved = s; save.check(cur.l, s, Math.round(W.time), LEVELS[cur.l].rev); toast('Postup uložený'); } } }
 }
 
 // ---------- Načítanie levelu ----------
@@ -148,7 +151,7 @@ const pickLevel = (l, seg = 0, t = 0) => { const m = { t: 'lvl', l, id: Math.ran
 const r2 = (x) => Math.round(x * 100) / 100; let sendT = 0, wT = 0;
 function netSend(dt) {
   if (!net?.open) return; sendT += dt; wT += dt; const c = mine(), b = c.b;
-  if (sendT > 0.045) { sendT = 0; net.send({ t: 'p', i: cur.id, p: [r2(b.p.x), r2(b.p.y), r2(b.p.z)], v: [r2(c.speed), r2(b.v.y)], y: r2(b.yaw), g: b.grounded ? 1 : 0, r: c.rope?.id || null, u: c.pull, d: c.dead > 0 ? 1 : 0, n: r2(c.dn), h: c.hp, l: c.lost, a: c.glide ? 1 : 0 }); }
+  if (sendT > 0.045) { sendT = 0; net.send({ t: 'p', i: cur.id, p: [r2(b.p.x), r2(b.p.y), r2(b.p.z)], v: [r2(c.speed), r2(b.v.y)], y: r2(b.yaw), g: b.grounded ? 1 : 0, r: c.rope?.id || null, u: c.pull, d: c.dead > 0 ? 1 : 0, n: r2(c.dn), h: c.hp, l: c.lost, a: c.glide ? 1 : 0, k: [r2(c.ctl.x), r2(c.ctl.z), c.ctl.a, c.ctl.j, c.ctl.an, c.ctl.jn] }); }
   if (isHost && wT > 0.066) { wT = 0; net.send({ t: 'w', i: cur.id, w: W.pack() }); }
 }
 const saveMsg = (t, x = {}) => ({ t, ver: VER, sv: save.d, ...x });
@@ -168,7 +171,7 @@ function onData(m) {
     case 'map': if (!isHost) toMap(); return;
   }
   if (!cur || !W || loading) return; const c = chars[other(me)];
-  if (m.t === 'p' && m.i === cur.id && Array.isArray(m.p) && !solo) { c.net.push({ at: performance.now(), ...m }); if (c.net.length > 30) c.net.shift(); if (m.u && m.u !== c.pull || m.r && !c.wasR) c.lineT = 0; c.pull = m.u; c.rope = m.r ? targetById(m.r)?.pos : null; c.wasR = m.r; c.dead = m.d; c.dn = m.n; c.hp = m.h; c.lost = m.l | 0; c.glide = !!m.a; c.b.p.set(...m.p); c.b.grounded = !!m.g; }
+  if (m.t === 'p' && m.i === cur.id && Array.isArray(m.p) && !solo) { c.net.push({ at: performance.now(), ...m }); if (c.net.length > 30) c.net.shift(); if (m.u && m.u !== c.pull || m.r && !c.wasR) c.lineT = 0; c.pull = m.u; c.rope = m.r ? targetById(m.r)?.pos : null; c.wasR = m.r; c.dead = m.d; c.dn = m.n; c.hp = m.h; c.lost = m.l | 0; c.glide = !!m.a; if (Array.isArray(m.k)) { const q = c.ctl; [q.x, q.z, q.a, q.j, q.an, q.jn] = m.k.map(Number); } c.b.p.set(...m.p); c.b.grounded = !!m.g; }
   else if (m.t === 'w' && !isHost && m.i === cur.id) W.unpack(m.w); else if (m.t === 'e' && m.e) event(m.e, true);
 }
 function interp(c) {
@@ -205,7 +208,7 @@ function swap() { const o = mine(); o.input.x = o.input.z = 0; o.input.act = fal
 
 // ---------- Kamera ----------
 const WIDE = { boss: 3, lanes: 1.6, roll: 2.2, ride: 2, tower: 1, wind: 2.2, timed: 1.4, code: 1, arena: 3.4, chase: 5.4, swarm: 3.2, bounce: 3.4, light: 1.8, sled: 4.6, train: 3, swim: 0.4, magnet: 2.6, slow: 2, slope: 3.4, tug: 2.8, goal: 6 };
-const PITCH = { magnet: 0.42, slope: 0.4, tug: 0.24, goal: 0.78, slow: 0.4 }; let uw = 0;
+const PITCH = { magnet: 0.42, slope: 0.4, tug: 0.24, goal: 0.78, slow: 0.4 }; let uw = 0, fxK = 0, fxC = null;
 function camTick(dt, snap) {
   const c = mine(), p = c.vis, sg = W.segAt(p.z), s = sg.s, lz = p.z - sg.z0; lookIdle += dt; const fight = sg.boss && sg.fight(s), code = sg.type === 'code' && !s.op && lz < -4, bx = fight ? s.x : 0, bz = fight ? sg.z0 + s.z : 0;
   const side = sg.side && lz < -5 && p.z - sg.z0 > sg.ze; if (lookIdle > (fight ? 0.6 : side ? 0.8 : 2.2)) { const want = fight ? Math.atan2(p.x - bx, p.z - bz) : side ? 1.3 : 0, mv = Math.hypot(c.input.x, c.input.z) > 0.2 || fight; if (mv && !(fight && Math.hypot(p.x - bx, p.z - bz) < 3)) camYaw += Math.atan2(Math.sin(want - camYaw), Math.cos(want - camYaw)) * Math.min(1, dt * (fight ? 1.8 : side ? 2.4 : 0.9)); camPitch += ((fight ? 0.44 : code ? 0.1 : sg.type === 'arena' ? 0.6 : side ? 0.2 : sg.type === 'swarm' || sg.type === 'sled' ? 0.5 : uw > 0.5 ? 0.16 : PITCH[sg.type] || 0.36) - camPitch) * Math.min(1, dt * 0.8); }
@@ -213,11 +216,13 @@ function camTick(dt, snap) {
   const ey = sg.eye?.({ x: p.x, z: lz }); camF.x += ((ey ? ey[0] : lx) - camF.x) * k; camF.z += ((ey ? ey[1] + sg.z0 : lzz) - camF.z) * k; camF.y += (Math.max(p.y, W.floorY(p.z) - 3) + (code ? 3.7 : fight ? 2.7 : 1.55) - camF.y) * ky; const cp = Math.cos(camPitch); camP.set(camF.x + Math.sin(camYaw) * dist * cp, camF.y + Math.sin(camPitch) * dist, camF.z + Math.cos(camYaw) * dist * cp);
   if (uw > 0.01 && sg.camMax) { camP.y += (Math.min(camP.y, sg.y0 + sg.camMax) - camP.y) * Math.min(1, uw * 1.6); if (camP.z > sg.z0 + sg.za - 0.8) camP.z += (sg.z0 + sg.za - 0.8 - camP.z) * uw; }
   if (sg.camMin && camP.x < sg.camMin && lz < -6) camP.x = sg.camMin; if (sg.type === 'climb' && p.y < sg.y0 + 8 && camP.z < sg.z0 - 13) camP.z = sg.z0 - 13;
+  const fx = sg.cam?.(p, lz, me, s); fxK += ((fx ? 1 : 0) - fxK) * (snap ? 1 : Math.min(1, dt * 5)); if (fx) { if (!fxC || snap) { fxC = { yaw: camYaw, pitch: camPitch, dist, at: camF.clone() }; if (snap) Object.assign(fxC, { yaw: fx.yaw, pitch: fx.pitch, dist: fx.dist, at: new V3(fx.at[0], fx.at[1] + sg.y0, fx.at[2] + sg.z0) }); } const q = fxC, e = snap ? 1 : 1 - Math.exp(-dt * 4.5); q.nf = fx.nf; q.yaw += Math.atan2(Math.sin(fx.yaw - q.yaw), Math.cos(fx.yaw - q.yaw)) * e; q.pitch += (fx.pitch - q.pitch) * e; q.dist += (fx.dist - q.dist) * e; q.at.lerp(tmp.set(fx.at[0], fx.at[1] + sg.y0, fx.at[2] + sg.z0), e); camYaw = q.yaw; camPitch = Math.min(0.95, q.pitch); lookIdle = 0; const cq = Math.cos(q.pitch); camP.set(q.at.x + Math.sin(q.yaw) * q.dist * cq, q.at.y + Math.sin(q.pitch) * q.dist, q.at.z + Math.cos(q.yaw) * q.dist * cq); camF.copy(q.at); } else if (fxC) { fxC = null; if (Math.abs(camYaw) > 0.5) lookIdle = 9; }
   camera.position.copy(camP); shake = Math.max(0, shake - dt * 1.6); const q = shake * shake * 0.45, t = performance.now() / 33; camera.position.x += Math.sin(t * 1.7) * q; camera.position.y += Math.sin(t * 2.3) * q; camera.lookAt(camF.x, camF.y + 0.25, camF.z); if (W.sway) camera.rotateZ(W.sway);
 }
 
 // ---------- HUD ----------
 const ICON = { d: '<svg viewBox="0 0 24 24"><path d="M4 4l5.500 1.500L6 9zM8 8l12 12"/><path d="M15 4v3M20 9h-3M18.500 5.500l-2 2"/></svg>', g: '<svg viewBox="0 0 24 24"><path d="M8 4h9M8 20h9M9 4v16M16 4v16M9 9l7-2M9 13l7-2M9 17l7-2M16 17c4 0 3-6 6-6"/></svg>', shoot: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg>', hold: '<svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="6"/><path d="M12 2v6"/></svg>', umb: '<svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 18 0zM12 12v6a2.500 2.500 0 0 0 5 0"/></svg>' };
+let lastAct = '', lastPr = '', lastSeg = '', lastSh = ''; const swapNote = (w) => { big('Výmena schopností!', w === me ? 'Teraz strieľaš ty' : `Teraz strieľa ${NAME[w]}, ty držíš a ťaháš`, 3200); sfx('love'); const b = $('#bAct'); b.classList.remove('swap'); void b.offsetWidth; b.classList.add('swap'); };
 let lastHint = '', hintT = 0, hintAge = 0, lastIcon = '', hudKey = '';
 function hudChar() { $('#bAct').className = me; $('#mate').className = other(me); lastHint = lastIcon = hudKey = ''; }
 function hintText() {
@@ -231,8 +236,11 @@ function hudTick(dt) {
   const t = c.pull ? targetById(c.pull) : c.tg, r = $('#ret'), gl = sg.glide && me === sg.k.ho, ic = t ? (t.kind === 'shoot' ? 'shoot' : 'hold') : gl ? 'umb' : me; if (ic !== lastIcon) { lastIcon = ic; $('#bAct').innerHTML = ICON[ic]; } $('#bAct').classList.toggle('idle', !t && !c.rope && !gl);
   if (t) { tmp.copy(t.pos).project(camera); r.style.transform = `translate(${(tmp.x * 0.5 + 0.5) * innerWidth}px,${(-tmp.y * 0.5 + 0.5) * innerHeight}px)`; r.classList.toggle('on', tmp.z < 1); r.querySelector('.p').style.strokeDashoffset = 163.4 * (1 - (c.pull && t.prog ? clamp(t.prog(W.segs[t.seg].s), 0, 1) : 0)); } else r.classList.remove('on');
   const m = $('#mate'); tmp.copy(o.vis).setY(o.vis.y + 2.35).project(camera); const beh = tmp.z > 1; if (beh) tmp.multiplyScalar(-1); const off = beh || Math.abs(tmp.x) > 0.93 || Math.abs(tmp.y) > 0.9; if (off) { const k = Math.max(Math.abs(tmp.x) / 0.9, Math.abs(tmp.y) / 0.82, 0.01); tmp.x /= k; tmp.y /= k; } m.style.transform = `translate(${(tmp.x * 0.5 + 0.5) * innerWidth}px,${(-tmp.y * 0.5 + 0.5) * innerHeight}px)`; m.style.opacity = off || o.dn ? 1 : 0; m.classList.toggle('sos', o.dn > 0); m.textContent = o.dn > 0 ? Math.ceil(o.dn) : '';
-  $('#down').hidden = !c.dn; if (c.dn) $('#down').textContent = Math.ceil(c.dn); const bb = $('#bossbar'), on = !!sg.boss && sg.fight(sg.s); bb.hidden = !on; if (on) { if (bb.dataset.n !== sg.name) { bb.dataset.n = sg.name; bb.innerHTML = `<span>${sg.name}</span><div>${'<i></i>'.repeat(sg.hpMax)}</div>`; } bb.querySelectorAll('i').forEach((q, i) => q.classList.toggle('x', i >= sg.s.hp)); } mood.boss = on; const du = on && sg.s.st === 'duo', D = $('#duo'); D.hidden = !du; if (du) { D.children[0].classList.toggle('on', !!sg.s.d[0]); D.children[2].classList.toggle('on', !!sg.s.d[1]); }
+  $('#down').hidden = !c.dn; if (c.dn) $('#down').textContent = Math.ceil(c.dn); const bb = $('#bossbar'), on = !!sg.boss && sg.fight(sg.s); bb.hidden = !on; if (on) { if (bb.dataset.n !== sg.name) { bb.dataset.n = sg.name; bb.innerHTML = `<span>${sg.name}</span><div>${'<i></i>'.repeat(sg.hpMax)}</div>`; } bb.querySelectorAll('i').forEach((q, i) => q.classList.toggle('x', i >= sg.s.hp)); } mood.boss = on || !!sg.music?.(sg.s); const du = on && sg.s.st === 'duo', D = $('#duo'); D.hidden = !du; if (du) { D.children[0].classList.toggle('on', !!sg.s.d[0]); D.children[2].classList.toggle('on', !!sg.s.d[1]); }
   const ar = $('#air'), aq = sg.air && !cine && c.b.p.z < sg.z0 - 5 && c.b.p.z > sg.z1 + 7; ar.hidden = !aq; if (aq) ['d', 'g'].forEach((w, i) => { const e = ar.children[i], v = sg.s.air[i]; e.style.setProperty('--v', v.toFixed(3)); e.classList.toggle('low', v < 0.35); });
+  const aw = sg.act?.(me, sg.s, c.b.p.z - sg.z0, c) || (t?.label ?? ''); if (aw !== lastAct) { lastAct = aw; $('#actL').textContent = aw; } const pr = !vs && sg.prog?.(sg.s), pk = pr ? pr.join() : ''; if (pk !== lastPr) { lastPr = pk; const e = $('#steps'); e.hidden = !pr; if (pr) e.innerHTML = Array.from({ length: pr[1] }, (_, i) => `<i class="${i < pr[0] ? 'on' : ''}"></i>`).join(''); }
+  const sid = cur.id + sg.i; if (!vs && !W.won && sid !== lastSeg && c.b.p.z < sg.z0 - 0.4) { lastSeg = sid; const ps = W.segs[sg.i - 1]; if (sg.title) { big(sg.title, sg.role?.[me] || '', 5200); sfx('ping'); } else if (ps && !ps.title && !sg.boss && ps.k.sh !== sg.k.sh) swapNote(sg.k.sh); }
+  if (sg.shooter && sg.fight(sg.s)) { const q = sg.shooter(); if (q !== lastSh) { if (lastSh) swapNote(q); lastSh = q; } } else lastSh = '';
   $('#net').textContent = solo || !net || net.open ? '' : 'Čakám na spoluhráča';
 }
 
@@ -245,7 +253,7 @@ function drawLine(c, dt) {
 }
 const RB = [0xff5a5a, 0xffb03a, 0xffe85a, 0x5ad07a, 0x4aa8f0, 0xb06af0];
 function drawChar(c, dt, al) {
-  const m = c.model.root, b = c.b; if (c.local) { c.vis.lerpVectors(b.q, b.p, al); if (b.q.distanceToSquared(b.p) > 9) c.vis.copy(b.p); c.speed = Math.hypot(b.v.x, b.v.z); c.vy = b.v.y; c.gr = b.grounded; } else interp(c);
+  const m = c.model.root, b = c.b; if (c.local) { c.vis.lerpVectors(b.q, b.p, al); if (b.q.distanceToSquared(b.p) > 9) c.vis.copy(b.p); c.speed = Math.hypot(b.v.x, b.v.z); c.vy = b.v.y; c.gr = b.grounded; } else interp(c); if (playing && W && !c.dn && !c.dead) { const sg = W.segAt(c.b.p.z), q = sg.seat?.(c, sg.s); if (q) { c.vis.set(q[0], q[1] + sg.y0, q[2] + sg.z0); c.speed = q[4] || 0; c.vy = 0; c.gr = true; if (!c.local && q[3] !== undefined) b.yaw = q[3]; } }
   m.visible = !c.dead && !(b.inv > 0 && b.stun <= 0 && b.inv < 1.3 && Math.floor(b.inv * 14) % 2 === 0 && c.local && playing); m.position.copy(c.vis); m.rotation.y = b.yaw; const pt = c.pull && W && targetById(c.pull)?.pos;
   const oc = chars[other(c.who)]; let lk = null; if (!c.dn) { if (c.lookAt && (c.lookAt.t -= dt) <= 0) c.lookAt = null; const tp2 = c.lookAt ? c.lookAt.p : !oc.dead && c.vis.distanceTo(oc.vis) < 7 ? tmp2.copy(oc.vis).setY(oc.vis.y + 1.1) : null; if (tp2 && (playing || c.lookAt)) { const dx = tp2.x - c.vis.x, dz = tp2.z - c.vis.z, a = Math.atan2(dx, dz) - b.yaw, q = Math.atan2(Math.sin(a), Math.cos(a)); if (Math.abs(q) < 2.1) lk = [clamp(q, -1.25, 1.25), clamp(-(tp2.y - c.vis.y - 1.3) / (Math.hypot(dx, dz) + 0.5), -0.6, 0.6)]; } }
   const bg = playing && W && segOf(c).boss ? segOf(c) : null, scared = c.b.stun > 0 || (bg && (bg.s.st === 'roar' || (bg.s.st === 'atk' && Math.hypot(c.vis.x - bg.s.x, c.vis.z - bg.z0 - bg.s.z) < 5.5)));
@@ -272,7 +280,7 @@ function quality(ms) {
 }
 function render(dt, al) {
   for (const c of Object.values(chars)) drawChar(c, dt, al); partsTick(dt, camYaw); printsTick(dt); flash = Math.max(0, flash - dt * 2.4);
-  pingsTick(dt, camera); let focus = 8.5, fz = null; if (playing && cine) { const r = cineTick(dt); if (cine) { focus = r.focus; fz = r.at; FADE.uFade.value.set(0, 0, 1, 1); } } else if (playing) { camTick(dt); focus = camera.position.distanceTo(mine().vis); FADE.uFade.value.set(focus - 1.5, mine().vis.y + 0.35, camera.aspect, post.h); hudTick(dt); } else { showcase.yaw = Math.sin(T * 0.13) * 0.22; const a = showcase.yaw + 0.12, f = chars.d.vis, sh = showcase.shop ? 1.1 : 0; const X = sh ? chars[me].vis.x + 1.5 : -1.3, R = sh ? 3.4 : 5.2; camera.position.set(X + Math.sin(a) * R, 1.75 - sh * 0.3, 0.2 + Math.cos(a) * R); camera.lookAt(X - 0.05, sh ? 1.15 : 1.35, 0.1); focus = R - 0.6; FADE.uFade.value.set(0, 0, 1, 1); void f; }
+  pingsTick(dt, camera); let focus = 8.5, fz = null; if (playing && cine) { const r = cineTick(dt); if (cine) { focus = r.focus; fz = r.at; FADE.uFade.value.set(0, 0, 1, 1); } } else if (playing) { camTick(dt); focus = camera.position.distanceTo(mine().vis); FADE.uFade.value.set(fxC?.nf ? 0 : focus - 1.5, mine().vis.y + 0.35, camera.aspect, post.h); hudTick(dt); } else { showcase.yaw = Math.sin(T * 0.13) * 0.22; const a = showcase.yaw + 0.12, f = chars.d.vis, sh = showcase.shop ? 1.1 : 0; const X = sh ? chars[me].vis.x + 1.5 : -1.3, R = sh ? 3.4 : 5.2; camera.position.set(X + Math.sin(a) * R, 1.75 - sh * 0.3, 0.2 + Math.cos(a) * R); camera.lookAt(X - 0.05, sh ? 1.15 : 1.35, 0.1); focus = R - 0.6; FADE.uFade.value.set(0, 0, 1, 1); void f; }
   const f = fz ? fz : playing ? mine().vis : tmp2.set(0, 0, 0), s = 3; sun.target.position.set(Math.round(f.x / s) * s, Math.round(f.y / s) * s, Math.round((f.z - 5) / s) * s); sun.position.copy(sun.target.position).add(tmp.set(21, 25, 7)); lightTick(dt); W.setNear(f.z); W.view(dt, camera.position); post.render(scene, camera, focus, T, flash);
 }
 let gfx = localStorage.getItem('gd-gfx') || 'pekna';
