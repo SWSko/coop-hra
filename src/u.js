@@ -53,12 +53,13 @@ export const ease = (v) => v * v * (3 - 2 * v);
 export const go1 = (v, on, dt, up = 1, dn = up) => clamp(v + (on ? up : -dn) * dt, 0, 1);
 // Posádka: obaja si sadnú na svoje miesto, úloha sa ovláda páčkou a tlačidlom, po skončení ich vysadí. pos(w, s) = kde sedia počas úlohy
 export function crew(k, o) {
-  const { d, g, out, pos, label = 'Nastúp' } = o, W = ['d', 'g'], P = { d, g }; W.forEach((w) => { k.spot('sit' + w, w, P[w][0], P[w][2] || 0, P[w][1], 1.9, label, (s) => !s.cr[w] && !s.cx); }); const pt = [mark(k, d[0], d[1], 1.1, CC.d, d[2] || 0), mark(k, g[0], g[1], 1.1, CC.g, g[2] || 0)];
+  // LV: kto sedel, toho po skončení ešte tri kroky držíme na výstupe, aj keď pri výpadku siete celý výskok zmeškal
+  const LV = { d: 0, g: 0 }, { d, g, out, pos, label = 'Nastúp' } = o, W = ['d', 'g'], P = { d, g }; W.forEach((w) => { k.spot('sit' + w, w, P[w][0], P[w][2] || 0, P[w][1], 1.9, label, (s) => !s.cr[w] && !s.cx); }); const pt = [mark(k, d[0], d[1], 1.1, CC.d, d[2] || 0), mark(k, g[0], g[1], 1.1, CC.g, g[2] || 0)];
   return { state: { cr: { d: 0, g: 0 }, cx: 0, cgo: 0 }, use(id, w, s) { if (id !== 'sit' + w) return false; s.cr[w] = 1; k.emit('nail'); return true; },
     // vráti true, keď obaja sedia a úloha beží
     host(dt, s, done) { if (!s.cgo && s.cr.d && s.cr.g) { s.cgo = 1; k.emit('good', 0.1); } if (done && s.cgo && s.cx < 1) { s.cx = Math.min(1, s.cx + dt * 0.8); if (s.cx >= 1) s.cr = { d: 0, g: 0 }; } return s.cgo && !done; },
-    seat(c, s) { const w = c.who; if (!s.cr[w]) return null; const a = s.cgo ? pos(w, s) : [P[w][0], P[w][2] || 0, P[w][1], PI], e = ease(clamp(s.cx, 0, 1)); if (!e) return a; const b = out[w]; return [lerp(a[0], b[0], e), lerp(a[1], b[2] || 0, e) + Math.sin(e * PI) * 2.5, lerp(a[2], b[1], e), PI]; },
-    solve(s) { s.cgo = 1; s.cx = 1; s.cr = { d: 0, g: 0 }; }, view(s, t) { W.forEach((w, i) => pt[i].set(!s.cr[w] && !s.cx, t)); }, on: (s) => s.cgo && !s.cx,
+    seat(c, s) { const w = c.who; if (!s.cr[w]) { if (!LV[w] || s.cx < 1) { LV[w] = 0; return null; } LV[w]--; const b = out[w]; return [b[0], b[2] || 0, b[1], PI]; } LV[w] = 3; const a = s.cgo ? pos(w, s) : [P[w][0], P[w][2] || 0, P[w][1], PI], e = ease(clamp(s.cx, 0, 1)); if (!e) return a; const b = out[w]; return [lerp(a[0], b[0], e), lerp(a[1], b[2] || 0, e) + Math.sin(e * PI) * 2.5, lerp(a[2], b[1], e), PI]; },
+    solve(s) { s.cgo = 1; s.cx = 1; s.cr = { d: 0, g: 0 }; }, view(s, t) { W.forEach((w, i) => pt[i].set(!s.cr[w] && !s.cx, t)); }, on: (s) => !!s.cgo && !s.cx,
     *sit(h, S) { if (S().cgo) return; yield* h.go(P[h.who][0], P[h.who][1]); yield* h.tap('sit' + h.who, () => S().cr[h.who]); h.stop(); yield* h.wait(() => S().cgo); }, *leave(h, S) { h.i.act = h.i.jump = h.i.held = false; h.stop(); yield* h.wait(() => S().cx >= 1 && !S().cr[h.who]); } };
 }
 // smer páčky v štyroch smeroch: 0 vľavo, 1 hore, 2 vpravo, 3 dole, -1 nič

@@ -11,4 +11,7 @@ import { L14 } from './l14.js';
 import { L15 } from './l15.js';
 import { L1 } from './l1.js';
 import { L2 } from './l2.js';
-export const TASKS = { ...L6, ...L7, ...L8, ...L9, ...L10, ...L11, ...L12, ...L13, ...L14, ...L15, ...L1, ...L2 };
+import { L3 } from './l3.js';
+import { L4 } from './l4.js';
+import { L5 } from './l5.js';
+export const TASKS = { ...L6, ...L7, ...L8, ...L9, ...L10, ...L11, ...L12, ...L13, ...L14, ...L15, ...L1, ...L2, ...L3, ...L4, ...L5 };

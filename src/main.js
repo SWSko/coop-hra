@@ -17,7 +17,7 @@ import { initFx, spawnPart, burst, puff, partsTick, addWave, waves, wavesTick, c
 import { makeCine } from './cine.js';
 
 save.migrate(LEVELS.map((l) => l.rev || 0));
-const VER = '5.5', $ = (s) => document.querySelector(s), ui = $('#ui'), hud = $('#hud');
+const VER = '5.6', $ = (s) => document.querySelector(s), ui = $('#ui'), hud = $('#hud');
 const Q = new URLSearchParams(location.search), TICK = 1 / 60, clamp = THREE.MathUtils.clamp, V3 = THREE.Vector3;
 const NAME = { d: 'Drevko', g: 'Gombička' }, other = (c) => (c === 'd' ? 'g' : 'd');
 const screen = (html) => { ui.innerHTML = html; return (s) => ui.querySelector(s); };
@@ -137,11 +137,13 @@ async function buildWorld(def, seed, seg, onP) {
   renderer.setRenderTarget(post.main); await renderer.compileAsync(scene, camera); renderer.setRenderTarget(null); if (!warmed) { warmed = true; await post.warm(); } post.render(scene, camera, 9, 0, 0); await nextTick(); hid.forEach((o) => { o.visible = false; }); cull.forEach((o) => { o.frustumCulled = true; }); clearFx(); scene.remove(wf); acc = 0; loading = false;
 }
 const loadScreen = (t, p) => { const s = screen(`<div class="scr load"><div><h2>${t}</h2><p>${p}</p><div class="bar"><i></i></div><p id="ls"></p></div></div>`); return (k) => { const b = s('.bar i'); if (b) b.style.transform = `scaleX(${k})`; }; };
+// pri výpadku sa správa o načítaní môže stratiť, preto ju hosť opakuje, kým sa nehrá
+let loadedId = null; setInterval(() => { if (net && !isHost && !playing && cur && cur.id === loadedId) net.send({ t: 'rdy', id: cur.id }); }, 1500);
 async function startLevel(m) {
   cur = { l: m.l, id: m.id, seed: m.seed, seg: m.seg, saved: m.seg, mode: m.easy | 0, easy: m.easy === 1, hard: m.easy === 2 }; playing = false; cine = null; wonShown = false; paused = false; hud.hidden = true; ready = solo || m.run; const def = defOf(m.l), t0 = performance.now(), pr = loadScreen(m.l < 100 ? `${m.l + 1}. ${def.name}` : def.name, m.l < 100 ? def.story : def.text); await nextTick();
   try { await buildWorld(def, m.seed, m.seg, pr); } catch (e) { console.error(e); const s = screen('<div class="scr pop"><div class="card"><h2>Level sa nepodarilo načítať</h2><p>Zavri ostatné aplikácie a skús to znova.</p><button class="btn main" id="a">Obnoviť hru</button></div></div>'); s('#a').onclick = () => location.reload(); return; }
   if (cur.id !== m.id) return; W.time = m.t || 0; const wait = (Q.has('test') ? 0 : 2600) - (performance.now() - t0); if (wait > 0) await new Promise((r) => setTimeout(r, wait)); if (cur?.id !== m.id) return;
-  if (!isHost) { net.send({ t: 'rdy', id: m.id }); if (m.run) go(); else { const e = $('#ls'); if (e) e.textContent = 'Čakám na hostiteľa'; } } else if (solo || peerReady === m.id) { net?.send({ t: 'go', id: m.id }); go(); } else { const e = $('#ls'); if (e) e.textContent = 'Druhý telefón ešte načítava'; }
+  if (!isHost) { loadedId = m.id; net.send({ t: 'rdy', id: m.id }); if (m.run) go(); else { const e = $('#ls'); if (e) e.textContent = 'Čakám na hostiteľa'; } } else if (solo || peerReady === m.id) { net?.send({ t: 'go', id: m.id }); go(); } else { const e = $('#ls'); if (e) e.textContent = 'Druhý telefón ešte načítava'; }
 }
 function go() { if (playing) return; if (solo && !mkBot) import('./bots.js').then((m) => { mkBot = m.makeBot; }); ready = playing = true; ui.innerHTML = ''; hud.hidden = false; $('#bSwap').hidden = !solo; $('#rot').classList.add('need'); hudChar(); for (const c of Object.values(chars)) { c.local = solo || c.who === me; c.vis.copy(c.b.p); } camYaw = 0; camPitch = 0.36; camF.copy(chars[me].b.p); camTick(0.016, true); mood.key = cur.l < 100 ? cur.l : 6; last = performance.now(); if (!versus() && !cur.seg && (!Q.has('test') || Q.has('cine')) && W.time < 3) startCine('in'); }
 // ---------- Scénky ----------
@@ -174,7 +176,7 @@ function onData(m) {
     case 'sv': gotSave(m); if (!cur && !loading) mapScreen(); return;
     case 'wear': if (m.w === other(me)) setWear(m.w, m.on); return;
     case 'lvl': if (!isHost && defOf(m.l) && cur?.id !== m.id) startLevel({ ...m, seg: clamp(m.seg | 0, 0, defOf(m.l).segs.length - 1), t: m.tm }); return;
-    case 'rdy': if (isHost) { peerReady = m.id; if (cur?.id === m.id && !loading && !playing && W) { net.send({ t: 'go', id: m.id }); go(); } } return;
+    case 'rdy': if (isHost) { peerReady = m.id; if (cur?.id === m.id && playing) net.send({ t: 'go', id: m.id }); else if (cur?.id === m.id && !loading && !playing && W) { net.send({ t: 'go', id: m.id }); go(); } } return;
     case 'go': if (!isHost && cur?.id === m.id && !loading) go(); return;
     case 'map': if (!isHost) toMap(); return;
   }
@@ -246,7 +248,7 @@ function hudTick(dt) {
   const m = $('#mate'); tmp.copy(o.vis).setY(o.vis.y + 2.35).project(camera); const beh = tmp.z > 1; if (beh) tmp.multiplyScalar(-1); const off = beh || Math.abs(tmp.x) > 0.93 || Math.abs(tmp.y) > 0.9; if (off) { const k = Math.max(Math.abs(tmp.x) / 0.9, Math.abs(tmp.y) / 0.82, 0.01); tmp.x /= k; tmp.y /= k; } m.style.transform = `translate(${(tmp.x * 0.5 + 0.5) * innerWidth}px,${(-tmp.y * 0.5 + 0.5) * innerHeight}px)`; m.style.opacity = off || o.dn ? 1 : 0; m.classList.toggle('sos', o.dn > 0); m.textContent = o.dn > 0 ? Math.ceil(o.dn) : '';
   $('#down').hidden = !c.dn; if (c.dn) $('#down').textContent = Math.ceil(c.dn); const bb = $('#bossbar'), on = !!sg.boss && sg.fight(sg.s); bb.hidden = !on; if (on) { if (bb.dataset.n !== sg.name) { bb.dataset.n = sg.name; bb.innerHTML = `<span>${sg.name}</span><div>${'<i></i>'.repeat(sg.hpMax)}</div>`; } bb.querySelectorAll('i').forEach((q, i) => q.classList.toggle('x', i >= sg.s.hp)); } mood.boss = on || !!sg.music?.(sg.s); const du = on && sg.s.st === 'duo', D = $('#duo'); D.hidden = !du; if (du) { D.children[0].classList.toggle('on', !!sg.s.d[0]); D.children[2].classList.toggle('on', !!sg.s.d[1]); }
   const ar = $('#air'), aq = sg.air && !cine && c.b.p.z < sg.z0 - 5 && c.b.p.z > sg.z1 + 7; ar.hidden = !aq; if (aq) ['d', 'g'].forEach((w, i) => { const e = ar.children[i], v = sg.s.air[i]; e.style.setProperty('--v', v.toFixed(3)); e.classList.toggle('low', v < 0.35); });
-  const aw = sg.act?.(me, sg.s, c.b.p.z - sg.z0, c) || (t?.label ?? ''); if (aw !== lastAct) { lastAct = aw; $('#actL').textContent = aw; } const pr = !vs && sg.prog?.(sg.s), pk = pr ? pr.join() : ''; if (pk !== lastPr) { lastPr = pk; const e = $('#steps'); e.hidden = !pr; if (pr) e.innerHTML = Array.from({ length: pr[1] }, (_, i) => `<i class="${i < pr[0] ? 'on' : ''}"></i>`).join(''); }
+  const pr0 = !vs && sg.prog?.(sg.s), aw = sg.act?.(me, sg.s, c.b.p.z - sg.z0, c) || (t?.label ?? ''); if (aw !== lastAct) { lastAct = aw; $('#actL').textContent = aw; } const pr = pr0 && pr0[1] > 12 ? [Math.floor(pr0[0] / pr0[1] * 10 + 1e-6), 10] : pr0, pk = pr ? pr.join() : ''; if (pk !== lastPr) { lastPr = pk; const e = $('#steps'); e.hidden = !pr; if (pr) e.innerHTML = Array.from({ length: pr[1] }, (_, i) => `<i class="${i < pr[0] ? 'on' : ''}"></i>`).join(''); }
   const sid = cur.id + sg.i; if (!vs && !W.won && sid !== lastSeg && c.b.p.z < sg.z0 - 0.4) { lastSeg = sid; const ps = W.segs[sg.i - 1]; if (sg.title) { big(sg.title, sg.role?.[me] || '', 5200); sfx('ping'); } else if (ps && !ps.title && !sg.boss && ps.k.sh !== sg.k.sh) swapNote(sg.k.sh); }
   if (sg.shooter && sg.fight(sg.s)) { const q = sg.shooter(); if (q !== lastSh) { if (lastSh) swapNote(q); lastSh = q; } } else lastSh = '';
   $('#net').textContent = solo || !net || net.open ? '' : 'Čakám na spoluhráča';
