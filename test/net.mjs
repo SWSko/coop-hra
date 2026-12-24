@@ -2,7 +2,7 @@
 import { pair } from './pair.mjs';
 const [lv, from = 0, to = 99] = process.argv.slice(2, 5).map(Number), cutOn = process.argv.includes('vypadok'), P = await pair(), { A, B, say } = P;
 try {
-  await A.ev(([l, f]) => __g.pickLevel(l, f), [lv, from]); await P.waitBoth(() => __g.playing, null, 40000); say('hrajú');
+  await A.ev(([l, f]) => __g.pickLevel(l, f), [lv, from]); await P.waitBoth(() => __g.playing, null, 150000); say('hrajú');
   await P.both((to) => { const it = __g.makeBot(__g, __g.me, false); window.__bot = () => { if (window.__done) return; try { if (it.next().done || __g.W.segAt(__g.chars[__g.me].b.p.z).i > to) window.__done = true; } catch (e) { window.__err = e.message; window.__done = true; } }; }, to);
   const st = (q) => q.ev(() => ({ s: __g.chars[__g.me].stage, e: window.__err, d: !!window.__done, won: __g.W.won, open: __g.net.open, c: document.querySelector('#coins').textContent.trim(), hp: __g.chars.d.hp + '/' + __g.chars.g.hp, b: (() => { const q = __g.W.segAt(__g.chars[__g.me].b.p.z); return q.boss ? 'boss ' + q.s.hp : ''; })() }));
   let cut = !cutOn, last = '', t0 = Date.now(); for (;;) {

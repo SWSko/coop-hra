@@ -6,4 +6,6 @@ import { L9 } from './l9.js';
 import { L10 } from './l10.js';
 import { L11 } from './l11.js';
 import { L12 } from './l12.js';
-export const TASKS = { ...L6, ...L7, ...L8, ...L9, ...L10, ...L11, ...L12 };
+import { L13 } from './l13.js';
+import { L14 } from './l14.js';
+export const TASKS = { ...L6, ...L7, ...L8, ...L9, ...L10, ...L11, ...L12, ...L13, ...L14 };
